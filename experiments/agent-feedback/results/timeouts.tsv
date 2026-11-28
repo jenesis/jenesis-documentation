@@ -1,0 +1,2 @@
+task	label	attempt	engine	budget_s	build_calls	observation
+netty	maven+briefed	4	cd463b3	2700	11	Fix and test written in 2 minutes; the new test failed once in the run over the dependent modules, and the agent spent the remaining 38 minutes repeating it 300 to 1000 times to chase the race; the attempt was run again
