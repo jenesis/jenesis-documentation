@@ -2,7 +2,13 @@
 """score.py <project> <starter> <logs>: starts the built service with PORT=<free port> ./run.sh, runs the visible and
 the hidden conformance suite against it, stops it with SIGTERM, counts the lines written, and prints the figures as
 one JSON object. The service is started without the harness's JAVA_TOOL_OPTIONS, so that its JVM is given what
-./run.sh gives it and nothing else."""
+./run.sh gives it and nothing else.
+
+The lines of the tests are counted apart from those of the service. A test source is a file under src/test/ (Maven),
+a file of a module whose module-info.java declares @jenesis.test (Jenesis), or a file under the tests/ folder beside a
+Cargo.toml; in a Rust file, the lines of an item marked #[cfg(test)], #[test] or #[<crate>::test] are test lines, and
+so is the file of a module such an item declares without a body. A module-info.java is counted on neither side: it is
+the build descriptor of the Jenesis arm, as pom.xml and Cargo.toml are of the others, and its pins would inflate it."""
 import json
 import os
 import re
@@ -49,17 +55,64 @@ def suite(port, half, logs):
     return (int(found.group(1)), int(found.group(2))) if found else (0, 0)
 
 
+def counted(path):
+    with open(path, errors="replace") as file:
+        return [line for line in file if line.strip()]
+
+
+def rust_tests(path, content):
+    """The indices of the lines of Rust test items in a file, and the files of the test modules it declares bodiless."""
+    marked, modules, item, depth, opened = set(), [], False, 0, False
+    for index, line in enumerate(content):
+        code = re.sub(r'"(\\.|[^"\\])*"|\'(\\.|[^\'\\])\'|//.*', "", line)
+        if not item and re.match(r"\s*#\[(cfg\(test\)|(\w+::)*test(\(.*\))?)\]", code):
+            item, depth, opened = True, 0, False
+        if not item:
+            continue
+        marked.add(index)
+        depth += code.count("{") - code.count("}")
+        opened = opened or "{" in code
+        bodiless = re.match(r"\s*(pub(\([^)]*\))?\s+)?mod\s+(\w+)\s*;", code)
+        if bodiless and not opened:
+            stem = os.path.splitext(os.path.basename(path))[0]
+            folder = os.path.dirname(path) if stem in ("main", "lib", "mod") else os.path.join(os.path.dirname(path), stem)
+            modules += [os.path.join(folder, bodiless.group(3) + ".rs"), os.path.join(folder, bodiless.group(3), "mod.rs")]
+            item = False
+        elif opened and depth <= 0 or not opened and code.rstrip().endswith(";"):
+            item = False
+    return marked, modules
+
+
 def lines(root):
-    files = count = 0
+    found, tests = {}, set()
     for folder, folders, names in os.walk(root):
         folders[:] = [name for name in folders if name not in SKIPPED
                       and os.path.relpath(os.path.join(folder, name), root) != os.path.join("build", "jenesis")]
+        if "module-info.java" in names:
+            with open(os.path.join(folder, "module-info.java"), errors="replace") as descriptor:
+                if "@jenesis.test" in descriptor.read():
+                    tests.add(folder + os.sep)
+        if "Cargo.toml" in names:
+            tests.add(os.path.join(folder, "tests") + os.sep)
         for name in names:
-            if name.endswith(SOURCES):
-                files += 1
-                with open(os.path.join(folder, name), errors="replace") as file:
-                    count += sum(1 for line in file if line.strip())
-    return files, count
+            if name.endswith(SOURCES) and name != "module-info.java":
+                found[os.path.join(folder, name)] = counted(os.path.join(folder, name))
+    source_files = source_lines = test_files = test_lines = 0
+    marked, modules = {}, set()
+    for path, content in found.items():
+        if path.endswith(".rs"):
+            marked[path], declared = rust_tests(path, content)
+            modules.update(declared)
+    for path, content in found.items():
+        relative = os.path.relpath(path, root).split(os.sep)
+        whole = path in modules or any(path.startswith(folder) for folder in tests) \
+            or any(relative[index:index + 2] == ["src", "test"] for index in range(len(relative) - 1))
+        test = len(content) if whole else len(marked.get(path, ()))
+        source_lines += len(content) - test
+        test_lines += test
+        source_files += 1 if test < len(content) else 0
+        test_files += 1 if test else 0
+    return source_files, source_lines, test_files, test_lines
 
 
 def changed(project, starter, names):
@@ -104,8 +157,9 @@ def main():
                 os.killpg(service.pid, signal.SIGKILL)
             except ProcessLookupError:
                 pass
-    descriptors = ["pom.xml", "Cargo.toml", "Cargo.lock", os.path.join("sources", "module-info.java")]
-    files, count = lines(project)
+    descriptors = ["pom.xml", "Cargo.toml", "Cargo.lock", os.path.join("sources", "module-info.java"),
+                   os.path.join("tests", "module-info.java")]
+    files, count, test_files, test_count = lines(project)
     json.dump({
         "visible_passed": visible[0],
         "visible_total": visible[1],
@@ -115,6 +169,8 @@ def main():
         "stopped_on_sigterm": stopped,
         "source_files": files,
         "source_lines": count,
+        "test_files": test_files,
+        "test_lines": test_count,
         "scripts_changed": changed(project, starter, ["build.sh", "run.sh"]),
         "descriptor_changed": changed(project, starter,
                                       [name for name in descriptors if os.path.exists(os.path.join(starter, name))]),

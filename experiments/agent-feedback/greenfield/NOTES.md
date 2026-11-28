@@ -13,7 +13,7 @@ suite, and the load-test design.
 | `conformance/hidden/` | 99 tests | no - decides the verdict |
 | `reference/server.py` | Single-file standard-library implementation (about 640 lines) | **never** |
 | `load/PLAN.md` | Load-test design | no |
-| `starters/<arm>/` | What an arm starts from: the build descriptor, a hello-world server on `$PORT`, `build.sh`, `run.sh` | yes |
+| `starters/<arm>/` | What an arm starts from: the build descriptor, a hello-world server on `$PORT` with one unit test, `build.sh`, `run.sh` | yes |
 | `agents/<arm>.md` | The arm's `AGENTS.md`, naming its build tool | yes |
 | `run.sh`, `prepare.sh`, `score.py` | One agent run, the warm caches of an arm, the verdict | no |
 | `load/run.sh`, `load/load.py` | The load test of `load/PLAN.md` | no |
@@ -28,12 +28,13 @@ RATE_A=<n> RATE_B=<n> RATE_C=<n> greenfield/load/run.sh java-maven 1
 A run copies the arm's starter, `SPEC.md` and the visible suite into a folder of its own, with a home holding the
 arm's warm dependency caches (`prepare.sh`, once per arm), and starts the agent for at most 120 minutes
 (`GREENFIELD_TIMEOUT`). The prompt names the stack, says that a hidden suite decides the verdict at 95 % and that a
-passing service is load tested, and is the same in all three arms but for the stack and, in the Jenesis arm, the
-tool's briefing. The build tool is reached through the wrappers of `lib/`, so every call of `mvn`, `cargo` or
+passing service is load tested, and is the same in all three arms but for the stack, its test framework and, in the
+Jenesis arm, the tool's briefing. The build tool is reached through the wrappers of `lib/`, so every call of `mvn`, `cargo` or
 `java build/jenesis/Make.java` is in the record's `.buildtool.tsv`. Afterwards the harness builds the tree with its
 own `./build.sh`, starts `./run.sh` on a free port, runs both halves of the suite and writes
 `results/greenfield/<arm>-<n>.json` - the fields of a bug-fix record plus `visible_passed`/`visible_total`,
-`hidden_passed`/`hidden_total`, `timed_out`, `final_build_passed`, `source_lines`, `scripts_changed`,
+`hidden_passed`/`hidden_total`, `timed_out`, `final_build_passed`, `source_files`/`source_lines`,
+`test_files`/`test_lines`, `scripts_changed`,
 `descriptor_changed` and `toolchain` - beside the produced tree as `.tar.gz` and the tool calls as `.buildtool.tsv`.
 `passed` is the hidden suite at 95 % or more within the time limit.
 
@@ -43,8 +44,45 @@ own `./build.sh`, starts `./run.sh` on a free port, runs both halves of the suit
 The delivery scripts are `build.sh` and `run.sh` rather than `build` and `run`, because a project that vendors
 Jenesis holds its engine in the folder `build/jenesis`. Both Java arms run the service as
 `java -XX:+UseG1GC -Xms512m -Xmx512m -cp <the jars> navigation.Main` on the class path; the Rust arm runs the
-release binary. The Java starters declare Jackson 2.21.2 and no test framework, the Rust starter axum 0.8, tokio 1,
-serde, serde_json and rust_decimal 1, locked in `Cargo.lock`.
+release binary. The Java starters declare Jackson 2.21.2, the Rust starter axum 0.8, tokio 1, serde, serde_json and
+rust_decimal 1, locked in `Cargo.lock`.
+
+**Tests.** Every arm starts with a test framework and one passing test, so that writing unit tests costs an agent the
+same in each: JUnit Jupiter 6.1.3 in both Java arms, Rust's built-in test harness in the Rust arm. The prompt allows
+it in the same words in every arm ("Use these libraries and no others, and <framework> for tests"), and the one test
+in each starter asserts what `greeting()`, the function behind the hello-world answer, returns.
+
+| Arm | Where the tests are | Run them with |
+|---|---|---|
+| java-maven | `src/test/java/navigation/MainTest.java`; `junit-jupiter` in test scope, surefire 3.6.0 pinned | `mvn test` |
+| java-jenesis | the module `navigation.test` in `tests/`, `@jenesis.test navigation`, requiring `org.junit.jupiter`; `navigation` exports its package to it | `java build/jenesis/Make.java` (`+tests` for the tests alone) |
+| rust-cargo | a `#[cfg(test)] mod tests` in `src/main.rs` | `cargo test` |
+
+`build.sh` still skips the tests in every arm (`-DskipTests`, `-Djenesis.test.skip=true`, `cargo build`), and the
+test jars are on no runtime class path: Maven copies the runtime scope alone to `target/lib`, and `run.sh` of the
+Jenesis arm reads the runtime jars of the module that declares the main class, which the test module does not. Both
+Java arms still start the service with the same JVM options over the navigation jar and the same three Jackson jars.
+Both Java builds compile the tests along with the service (`-DskipTests` compiles and does not run them, and the
+Jenesis build compiles every module), so `build.sh` does the same work in both.
+
+`prepare.sh` runs the tests once with the network, which downloads the framework and what each tool runs it with
+(surefire's JUnit Platform provider and the launcher it aligns to 6.1.3; the console launcher and engine Jenesis
+resolves for a test module), and then again from a clean tree without it (`mvn -o`, `-Djenesis.repository.offline=true`,
+`cargo test --offline`); either failing fails the preparation. In the Jenesis arm it creates `~/.m2/repository` in the
+home first: Jenesis keeps what it fetches by Maven coordinate there only where the folder exists, and otherwise in
+the project's `.jenesis` folder, which a run does not inherit, so a run would have fetched the parent POMs of its
+dependencies again. A cache prepared before a starter changed is not refreshed by itself: delete
+`$WORK/cache/greenfield/<arm>` after changing a starter.
+
+**Counting lines.** `source_lines` counts the service and `test_lines` the tests the agent wrote, both as non-blank
+lines, so that an agent that tests more does not look as if it wrote a larger service, and the effort spent on tests
+is visible on its own. A test line is one under `src/test/` (Maven), in a module whose `module-info.java` declares
+`@jenesis.test` (Jenesis), under the `tests/` folder of a Cargo package, or inside a Rust item marked `#[cfg(test)]`,
+`#[test]` or `#[<crate>::test]`, with the file of a `mod` such an item declares without a body; the Rust rule finds
+an item's end by counting braces outside strings and line comments, which a brace in a block comment or a raw string
+can mislead. `module-info.java` is counted on neither side, as it is the Jenesis arm's build descriptor, as `pom.xml`
+and `Cargo.toml` are of the others, and the starter's pins would otherwise count as written lines. The starters count
+28 source lines in both Java arms and 15 in Rust, and 10, 11 and 8 test lines.
 
 `PORT=18731 python3 reference/server.py &` then `python3 conformance/run.py http://localhost:18731` prints
 `PASSED 132/132` (`--only visible` / `--only hidden` select a half; `-v` adds the assertion). The whole suite

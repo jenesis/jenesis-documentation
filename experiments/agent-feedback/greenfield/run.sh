@@ -81,6 +81,7 @@ case "$ARM" in
   java-maven)
     shim "$RUN/bin" maven "$MAVEN"
     STACK="Java 25, with the JDK's built-in HTTP server (\`com.sun.net.httpserver\`), Jackson for JSON and \`BigDecimal\` for decimal arithmetic"
+    TESTING="JUnit Jupiter"
     ;;
   java-jenesis)
     mkdir -p "$RUN/project/build" && cp -a "$(engine)" "$RUN/project/build/jenesis"
@@ -93,6 +94,7 @@ case " \$* " in
 esac
 SH
     STACK="Java 25, with the JDK's built-in HTTP server (\`com.sun.net.httpserver\`), Jackson for JSON and \`BigDecimal\` for decimal arithmetic"
+    TESTING="JUnit Jupiter"
     # The model knows Maven and Cargo from its training and Jenesis from nowhere, so the briefing Jenesis prints for an
     # agent is part of what this arm is told before the clock starts, as in run.sh.
     [ "$VARIANT" = nobriefing ] || BRIEFING="
@@ -104,6 +106,7 @@ $(sed "s|$CACHE/project|$RUN/project|g" "$CACHE/briefing.md")
   rust-cargo)
     shim "$RUN/bin" cargo "$CARGO"
     STACK="Rust, with axum on tokio for HTTP, serde and serde_json for JSON and rust_decimal for decimal arithmetic"
+    TESTING="Rust's built-in test harness"
     ;;
 esac
 chmod +x "$RUN/bin/"*
@@ -112,9 +115,9 @@ cp "$GREENFIELD/agents/$ARM.md" "$RUN/project/AGENTS.md"
 printf '@AGENTS.md\n' > "$RUN/project/CLAUDE.md"
 
 cat > "$RUN/prompt.md" <<PROMPT
-This folder is the start of a new service, which SPEC.md specifies. Implement the service it describes, in $STACK. Use these libraries and no others; the build descriptor already declares them. Keep all state in memory.
+This folder is the start of a new service, which SPEC.md specifies. Implement the service it describes, in $STACK. Use these libraries and no others, and $TESTING for tests; the build is already set up for all of them. Keep all state in memory.
 
-The folder holds a server that answers every request with a greeting, and the two scripts SPEC.md R0.1 names: \`./build.sh\` builds the service and \`PORT=<n> ./run.sh\` starts it. Leave both scripts as they are. AGENTS.md in the project root names the tool this project is built with; build with that tool alone.
+The folder holds a server that answers every request with a greeting, a unit test of it, and the two scripts SPEC.md R0.1 names: \`./build.sh\` builds the service and \`PORT=<n> ./run.sh\` starts it. Leave both scripts as they are. AGENTS.md in the project root names the tool this project is built with; build with that tool alone.
 
 conformance/ holds the visible part of the acceptance suite: \`python3 conformance/run.py http://localhost:<port>\` runs it against a running service. A hidden suite of further tests decides the verdict, and at least 95% of it must pass. A service that passes is then load tested.
 $BRIEFING

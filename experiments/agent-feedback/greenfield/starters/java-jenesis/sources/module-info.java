@@ -17,4 +17,6 @@
 module navigation {
     requires com.fasterxml.jackson.databind;
     requires jdk.httpserver;
+
+    exports navigation;
 }
