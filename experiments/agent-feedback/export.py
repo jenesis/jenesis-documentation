@@ -7,7 +7,7 @@ RUN = ["task", "tool", "variant", "attempt", "model", "effort", "engine", "passe
        "input_tokens", "cache_write_tokens", "cache_read_tokens", "output_tokens", "prompt_bytes", "agents_bytes"]
 here = os.path.dirname(os.path.abspath(__file__))
 out = sys.argv[1] if len(sys.argv) > 1 else "."
-records = sorted(glob.glob(os.path.join(here, "results", "*", "*.json")))
+records = sorted(path for path in glob.glob(os.path.join(here, "results", "*", "*.json")) if not path.endswith(".load.json"))
 with open(os.path.join(out, "runs.csv"), "w", newline="") as runs, \
         open(os.path.join(out, "calls.csv"), "w", newline="") as calls:
     run, call = csv.writer(runs), csv.writer(calls)

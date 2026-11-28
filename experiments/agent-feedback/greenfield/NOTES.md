@@ -13,6 +13,38 @@ suite, and the load-test design.
 | `conformance/hidden/` | 99 tests | no - decides the verdict |
 | `reference/server.py` | Single-file standard-library implementation (about 640 lines) | **never** |
 | `load/PLAN.md` | Load-test design | no |
+| `starters/<arm>/` | What an arm starts from: the build descriptor, a hello-world server on `$PORT`, `build.sh`, `run.sh` | yes |
+| `agents/<arm>.md` | The arm's `AGENTS.md`, naming its build tool | yes |
+| `run.sh`, `prepare.sh`, `score.py` | One agent run, the warm caches of an arm, the verdict | no |
+| `load/run.sh`, `load/load.py` | The load test of `load/PLAN.md` | no |
+
+## Running it
+
+```
+greenfield/run.sh java-maven 1          # or java-jenesis, rust-cargo; VARIANT=sonnet|fable|low|longshell as in run.sh
+RATE_A=<n> RATE_B=<n> RATE_C=<n> greenfield/load/run.sh java-maven 1
+```
+
+A run copies the arm's starter, `SPEC.md` and the visible suite into a folder of its own, with a home holding the
+arm's warm dependency caches (`prepare.sh`, once per arm), and starts the agent for at most 120 minutes
+(`GREENFIELD_TIMEOUT`). The prompt names the stack, says that a hidden suite decides the verdict at 95 % and that a
+passing service is load tested, and is the same in all three arms but for the stack and, in the Jenesis arm, the
+tool's briefing. The build tool is reached through the wrappers of `lib/`, so every call of `mvn`, `cargo` or
+`java build/jenesis/Make.java` is in the record's `.buildtool.tsv`. Afterwards the harness builds the tree with its
+own `./build.sh`, starts `./run.sh` on a free port, runs both halves of the suite and writes
+`results/greenfield/<arm>-<n>.json` - the fields of a bug-fix record plus `visible_passed`/`visible_total`,
+`hidden_passed`/`hidden_total`, `timed_out`, `final_build_passed`, `source_lines`, `scripts_changed`,
+`descriptor_changed` and `toolchain` - beside the produced tree as `.tar.gz` and the tool calls as `.buildtool.tsv`.
+`passed` is the hidden suite at 95 % or more within the time limit.
+
+`AGENT=none` skips the agent and scores the starter as it stands (0/33 and 0/99), writing `results/greenfield-dry/`;
+`REFERENCE=1` beside it puts `reference/server.py` behind `./run.sh` (33/33 and 99/99), which checks the scoring.
+
+The delivery scripts are `build.sh` and `run.sh` rather than `build` and `run`, because a project that vendors
+Jenesis holds its engine in the folder `build/jenesis`. Both Java arms run the service as
+`java -XX:+UseG1GC -Xms512m -Xmx512m -cp <the jars> navigation.Main` on the class path; the Rust arm runs the
+release binary. The Java starters declare Jackson 2.21.2 and no test framework, the Rust starter axum 0.8, tokio 1,
+serde, serde_json and rust_decimal 1, locked in `Cargo.lock`.
 
 `PORT=18731 python3 reference/server.py &` then `python3 conformance/run.py http://localhost:18731` prints
 `PASSED 132/132` (`--only visible` / `--only hidden` select a half; `-v` adds the assertion). The whole suite
@@ -38,7 +70,8 @@ check below shows every one of these is pinned by at least one hidden test.
 **Language neutrality.** Money and tonnage are JSON strings, so no language is pushed into binary floating point
 by its JSON parser and every language needs the same explicit decimal handling (Java `BigDecimal`, Rust a decimal
 crate or scaled integers, Go `math/big` or a decimal module). Integers are small. The spec names no library,
-annotation, ORM, thread model or file layout; the only process contract is `./build` and `PORT=<n> ./run`.
+annotation, ORM, thread model or file layout; the only process contract is `./build.sh` and `PORT=<n> ./run.sh` (not `./build`, as a project vendoring Jenesis
+holds its engine in `build/jenesis`).
 
 **Time.** A service clock set by `PUT /admin/clock`; the machine clock is never read. Every test resets the
 service and sets the clock, so tests are independent and order-free.
@@ -97,8 +130,8 @@ repeated and unknown statement parameters, and whether a response may carry extr
 - **Stack choice dominates start-up and memory.** A Spring Boot service and a JDK-`HttpServer` service differ by
   seconds of start-up and hundreds of megabytes; the language does not. Without a rule the experiment measures
   what the agent happened to reach for. See the recommendation below.
-- **The JVM's defaults.** Heap size, GC and whether `./run` uses AppCDS or a native image change RSS and start-up
-  more than code does. Record the `./run` line; decide whether flags are fixed by the harness.
+- **The JVM's defaults.** Heap size, GC and whether `./run.sh` uses AppCDS or a native image change RSS and start-up
+  more than code does. Record the `./run.sh` line; decide whether flags are fixed by the harness.
 - **Dependency download time.** Cold Maven or Cargo caches would add network time to "build seconds". Warm both
   caches with the allowed libraries before the run, as the bug-fix experiment does, and record cache misses.
 - **Compile-error versus failed-test counting.** Needs shims on `PATH` (`cargo`, `rustc`, `mvn`, `javac`, `java`,

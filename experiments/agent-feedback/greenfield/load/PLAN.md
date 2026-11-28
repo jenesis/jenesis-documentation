@@ -2,7 +2,8 @@
 
 What the load test measures is the warm service an agent wrote, not the agent. It runs after the conformance
 verdict, only on implementations that pass the hidden suite at or above a threshold (proposed: 95 %), so that a
-fast but wrong service is never ranked. Everything below is a design; nothing here is implemented yet.
+fast but wrong service is never ranked. `load/run.sh` and `load/load.py` implement it, with
+the differences listed at the end.
 
 ## Tool
 
@@ -41,11 +42,11 @@ still used for everything that is not load: seeding, start-up timing, RSS sampli
 
 ## Procedure per implementation
 
-1. `./build` is not timed here (development cost is measured in the agent run). Record the size of the deployable
-   artefact: the files `./run` executes from the project folder (a jar and its dependency jars, or a binary),
+1. `./build.sh` is not timed here (development cost is measured in the agent run). Record the size of the deployable
+   artefact: the files `./run.sh` executes from the project folder (a jar and its dependency jars, or a binary),
    excluding the toolchain and the JDK. Also record whether the binary is statically or dynamically linked, and
-   for the JVM the flags `./run` passes.
-2. **Start-up**, 20 trials: from `exec ./run` to the first `200` on `GET /admin/clock`, polled every 5 ms with a
+   for the JVM the flags `./run.sh` passes.
+2. **Start-up**, 20 trials: from `exec ./run.sh` to the first `200` on `GET /admin/clock`, polled every 5 ms with a
    connect timeout of 50 ms. Report median and max. Then idle RSS 2 s after the first 200.
 3. **Seed** (not timed): `POST /admin/reset`, `PUT /admin/clock` to `2026-03-20T12:00:00Z`, register 200
    operators (all three tiers), import 50 000 passages in five atomic imports of 10 000 lines (deterministic
@@ -55,7 +56,7 @@ still used for everything that is not load: seeding, start-up timing, RSS sampli
    compile the hot paths, verified once in a pilot by checking that a further 60 s warm-up changes p50 by less
    than 5 %), then **measure 120 s**. Three repetitions per scenario, the service restarted and re-seeded between
    repetitions; report the median repetition.
-5. During every window, sample RSS of the whole process tree (`./run` may be a wrapper) every second from
+5. During every window, sample RSS of the whole process tree (`./run.sh` may be a wrapper) every second from
    `/proc/<pid>/status` (`VmRSS`), and report mean and peak.
 
 ## Scenarios
@@ -96,3 +97,14 @@ start-up median and max, idle RSS, RSS after seeding, artefact size. Raw vegeta 
   grows with the store: run B once with 10 000 and once with 50 000 passages).
 - A global lock is the simplest way to honour R0.3 and caps throughput at one core for writes; reads may or may
   not take it. Report it rather than prescribing it.
+
+## What the implementation leaves out
+
+- The capacity search and the concurrency levels 8 and 128: every attack runs at its fixed rate with
+  `-max-connections=32`.
+- The automatic re-run of a window whose driver exceeded 70 % of its cores: such a window is reported with
+  `driver_saturated` and `valid` false, and the rate is lowered by hand.
+- The check that a scenario touches only endpoints whose hidden tests passed: only a run that passed is load
+  tested at all (`FORCE=1` overrides).
+- The run of scenario B at 10 000 passages beside 50 000: `PASSAGES=10000` runs it as a second pass.
+- `nice 10` for the harness: its children would inherit it, so the harness is only pinned to its core.

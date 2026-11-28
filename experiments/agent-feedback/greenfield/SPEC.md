@@ -13,10 +13,10 @@ the example is normative.
 
 ## 0. Delivery
 
-- **R0.1** The project root holds two executable scripts. `./build` prepares everything the service needs
-  (dependencies, compilation) and exits 0 on success. `PORT=<n> ./run` starts the service in the foreground,
+- **R0.1** The project root holds two executable scripts. `./build.sh` prepares everything the service needs
+  (dependencies, compilation) and exits 0 on success. `PORT=<n> ./run.sh` starts the service in the foreground,
   listening on `127.0.0.1:<n>` (listening on all interfaces is also acceptable), and runs until it receives
-  `SIGTERM` or `SIGINT`. `./run` must not compile or download anything.
+  `SIGTERM` or `SIGINT`. `./run.sh` must not compile or download anything.
 - **R0.2** The service makes no outbound network connection and needs no database or other server. All state is
   held in memory and is lost when the process ends.
 - **R0.3** The service supports HTTP/1.1 persistent connections and serves concurrent requests. Requests must

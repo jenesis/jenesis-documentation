@@ -52,6 +52,13 @@ verifier() {
   "$MAVEN" -o -B $MAVEN_ARGS_EXTRA -pl "$MODULES" -am test "-Dtest=$TESTS" -Dsurefire.failIfNoSpecifiedTests=false
 }
 
+# shim <folder> <kind> <tool>: puts a command of the tool's name into the folder that runs the tool through wrap.py,
+# which logs each call to $FEEDBACK_LOG as <kind> (maven, jenesis, cargo).
+shim() {
+  printf '#!/bin/sh\nexec python3 %q %q %q "$@"\n' "$HERE/lib/wrap.py" "$2" "$3" > "$1/$(basename "$3")"
+  chmod +x "$1/$(basename "$3")"
+}
+
 engine() {
   if [ -n "${JENESIS_SOURCES:-}" ]; then
     echo "$JENESIS_SOURCES/sources/build/jenesis"

@@ -30,6 +30,8 @@ def main():
     metrics = sys.argv[1:] or ["wall_seconds", "build_seconds", "build_invocations", "cost_usd"]
     cells = {}
     for path in glob.glob(os.path.join(HERE, "results", "*", "*.json")):
+        if path.endswith(".load.json"):
+            continue
         record = json.load(open(path))
         tool, _, variant = os.path.basename(path).rsplit("-", 1)[0].partition("+")
         cells.setdefault((record["task"], tool), {}).setdefault(variant or "baseline", []).append(record)

@@ -9,6 +9,8 @@ import sys
 results = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "results")
 runs = {}
 for path in sorted(glob.glob(os.path.join(results, "*", "*.json"))):
+    if path.endswith(".load.json"):
+        continue
     with open(path) as file:
         record = json.load(file)
     runs.setdefault((record["task"], record["arm"]), []).append(record)

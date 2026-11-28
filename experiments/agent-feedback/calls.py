@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""calls.py <maven|jenesis>: what the agents of one arm asked their build tool for, over every recorded run."""
+"""calls.py <arm>: what the agents of one arm asked their build tool for, over every recorded run."""
 import collections
 import glob
 import os
