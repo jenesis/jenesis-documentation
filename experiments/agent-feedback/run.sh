@@ -12,6 +12,7 @@
 #   longshell   either tool, with a shell call allowed to run for half an hour in the foreground
 #   sonnet      either tool, with claude-sonnet-5-5 as the agent
 #   fable       either tool, with claude-fable-5-2 as the agent
+#   haiku       claude-haiku-5-5 as the agent
 #   low         either tool, with the agent at low effort
 source "$(dirname "$0")/lib/common.sh"
 load "$1"
@@ -31,6 +32,7 @@ case "$ARM+$VARIANT" in
   *+longshell) export BASH_DEFAULT_TIMEOUT_MS=1800000 BASH_MAX_TIMEOUT_MS=1800000 ;;
   *+sonnet) MODEL=claude-sonnet-5-5 ;;
   *+fable) MODEL=claude-fable-5-2 ;;
+  *+haiku) MODEL=claude-haiku-5-5 ;;
   *+low) EFFORT=low ;;
   *) echo "The $ARM arm has no variant $VARIANT" >&2; exit 2 ;;
 esac

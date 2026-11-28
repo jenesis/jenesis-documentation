@@ -21,7 +21,7 @@ suite, and the load-test design.
 ## Running it
 
 ```
-greenfield/run.sh java-maven 1          # or java-jenesis, rust-cargo; VARIANT=sonnet|fable|low|longshell as in run.sh
+greenfield/run.sh java-maven 1          # or java-jenesis, rust-cargo; VARIANT=haiku|sonnet|fable|low|longshell as in run.sh
 RATE_A=<n> RATE_B=<n> RATE_C=<n> greenfield/load/run.sh java-maven 1
 ```
 
@@ -221,3 +221,13 @@ Pre-warm the caches with exactly these libraries, at pinned versions, so that a 
    spec's §16 says so now).
 6. Model, effort and a wall-clock cap per run (proposed: 120 minutes, scored as failed if exceeded).
 7. The fixed load rates, to be set after a pilot on the slowest passing implementation.
+
+## Language against model
+
+The question: does a language with a stricter compiler need a stronger model, or does the compiler stand in for one.
+Every arm is run with each of the four models (`VARIANT=haiku`, `sonnet`, the Opus baseline, `fable`), so that the
+comparison is a grid of language by model rather than one row of it. What is read off each cell: whether the hidden
+suite passes, the wall time, the cost, the build invocations and how many of them failed, which is the count of
+compiler round trips, and the throughput of the service under load. An interaction shows as a gap between Java and
+Rust that changes along the model axis, in the pass rate or in the failed builds, not as either language being cheaper
+overall. The bug pairs that exist in both languages are run over the same four models.
