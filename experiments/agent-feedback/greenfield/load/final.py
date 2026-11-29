@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """final.py <job> <label> <attempt> <phase> <driver> <rates.env> <project> <vegeta> <csv> <raw folder>: the capacity
 search final.sh runs over a built project. Per scenario of the rates file's SCENARIOS, and per memory mode of its MODES
-where it has any (telemetry), the rate starts at START_<s> and doubles; each window is one run of the job's load driver
+where it has any (telemetry), the rate starts at START_<s> and doubles while windows hold, or halves while they fail where the first one fails;
+each window is one run of the job's load driver
 with that scenario alone (SCENARIOS=<s> RATE_<s>=<rate> REPETITIONS=1, WARMUP=15 MEASURE=20 TRIALS=3 unless set), and
-appends one row to the CSV. The search of a scenario stops after a window that is invalid, achieves under 95% of the
-offered rate or has a p99 above 100 ms, or after MAX_DOUBLINGS (default 12). A window the CSV already holds (same job,
+appends one row to the CSV. A window fails that is invalid, achieves under 95% of the offered rate or has a p99
+above 100 ms; the search of a scenario stops at the first window that differs from its first one, or after
+MAX_DOUBLINGS steps (default 12). A window the CSV already holds (same job,
 label, attempt, phase, scenario, mode and rate) is not run again; its row decides whether the search goes on."""
 import csv
 import json
@@ -87,6 +89,7 @@ def main():
     for scenario in config["SCENARIOS"].split(","):
         for mode in modes:
             rate = int(config["START_" + scenario])
+            first = None
             for _ in range(doublings + 1):
                 capped = {"capped": "yes", "uncapped": "no"}.get(mode, "")
                 key = (job, label, attempt, phase, scenario, capped, str(rate))
@@ -105,9 +108,10 @@ def main():
                                                                             " " + mode if mode else "", rate,
                                                                             row["achieved"], row["p99_ms"],
                                                                             row["valid"]), file=sys.stderr, flush=True)
-                if not onward(row):
+                first = onward(row) if first is None else first
+                if onward(row) != first or rate == 1:
                     break
-                rate *= 2
+                rate = rate * 2 if first else max(1, rate // 2)
 
 
 if __name__ == "__main__":
