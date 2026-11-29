@@ -1,7 +1,8 @@
 # Why the numbers came out as they did
 
 The records say what happened. This file says why, as far as it was traced, and how each explanation was checked.
-An explanation that was not checked is marked as open.
+A paragraph that starts with *Likely* is an inference from the records that no experiment has confirmed; what is
+unexplained is marked as open.
 
 ## Bug fixes: Maven against Jenesis
 
@@ -18,20 +19,20 @@ so the same question costs the changed steps alone.
 build calls against three or four: every call pays the JVM start and the engine's compilation, and the agent,
 seeing slower answers, splits its work into more calls.
 
-**Low effort saves money except where the build is slow.** With low effort the model checks less before it calls
+**Low effort saves money except where the build is slow.** *Likely:* with low effort the model checks less before it calls
 the tool, which saves tokens in five of six cells. On Netty with Maven each wrong guess costs a build of minutes,
 so the run takes 654 seconds against 380.
 
-**A long shell limit costs money on Jenesis.** The agent waits on one call instead of reading the progress and
+**A long shell limit costs money on Jenesis.** *Likely:* the agent waits on one call instead of reading the progress and
 acting, and the conversation it carries while waiting is paid for again on the next turn.
 
-**The Maven build cache slows Wicket** (793 seconds against 272). The extension hashes every module's inputs on
+**The Maven build cache slows Wicket** (793 seconds against 272). *Likely:* the extension hashes every module's inputs on
 every call, and the agent's calls are narrow enough that the hashing costs more than the work it saves.
 
 **Without the briefing the agent makes more build calls** (five against two on Wicket). It learns the selectors by
 trying them. The time this costs is not significant in five attempts.
 
-**mvnd, parallel Maven and a briefed Maven show no gain.** The agent's calls are single-module and short of
+**mvnd, parallel Maven and a briefed Maven show no gain.** *Likely:* the agent's calls are single-module and short of
 anything a daemon or a second thread would speed up; the cost is in how often the upstream is rebuilt.
 
 **The slow tail is repeated verification, not a slow first build.** The slowest runs repeat a slow command: `-am`
