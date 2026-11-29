@@ -152,7 +152,7 @@ def seed(port, rng):
         if kind == 4:
             move("withdraw", "clerk.ann")
             continue
-        move("assess", "clerk.ann", assessedMinutes=rng.randint(45, 60))
+        move("assess", "clerk.ann", assessedMinutes=45)
         if kind in (2, 5):
             move("approve", "clerk.bob")
         elif kind == 3:

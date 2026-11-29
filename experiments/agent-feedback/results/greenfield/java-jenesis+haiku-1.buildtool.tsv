@@ -1,0 +1,6 @@
+jenesis	1795945157.793	7.718	0	4449	build/jenesis/Make.java skill/start
+jenesis	1795945566.226	3.486	0	0	-Djenesis.print.progress=false -Djenesis.test.skip=true build/jenesis/Make.java
+jenesis	1795945572.635	1.356	0	0	-Djenesis.print.progress=false -Djenesis.test.skip=true build/jenesis/Make.java
+jenesis	1795945591.354	2.252	0	113	-Djenesis.print.progress=false -Djenesis.test.summary build/jenesis/Make.java +tests
+jenesis	1795945649.474	1.327	0	0	-Djenesis.print.progress=false -Djenesis.test.summary build/jenesis/Make.java
+jenesis	1795945655.974	1.280	0	0	-Djenesis.print.progress=false -Djenesis.test.skip=true build/jenesis/Make.java
