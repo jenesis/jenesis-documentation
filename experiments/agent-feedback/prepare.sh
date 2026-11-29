@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # prepare.sh <task>: clones the project at the commit before the fix, drops its history, warms the dependency
-# caches of both tools and checks the task against its reference fix. Run once per task; it does nothing twice.
+# caches of the task's tools - Maven and Jenesis for a Java task, cargo for a Rust one - and checks the task against
+# its reference fix. Run once per task; it does nothing twice.
 source "$(dirname "$0")/lib/common.sh"
 load "$1"
 
@@ -14,7 +15,44 @@ if [ ! -d "$BASE" ]; then
   rm -rf "$BASE.clone/.git"
   for path in $REMOVE; do rm -rf "${BASE:?}.clone/$path"; done
   [ -x "$HERE/tasks/$TASK/prepare.sh" ] && (cd "$BASE.clone" && "$HERE/tasks/$TASK/prepare.sh")
+  # A library often keeps no Cargo.lock. The one resolved here is part of the project both the agent and the
+  # verifier build, so that neither resolves versions of its own.
+  if [ "$LANGUAGE" = rust ] && [ ! -f "$BASE.clone/Cargo.lock" ]; then
+    (cd "$BASE.clone" && CARGO_HOME="$WORK/base/$TASK.cargo" "$CARGO" generate-lockfile)
+    rm -rf "$WORK/base/$TASK.cargo"
+  fi
   mv "$BASE.clone" "$BASE"
+fi
+
+# check <folder> <log prefix>: the hidden tests fail in the folder as it is and pass once reference.patch is applied.
+check() {
+  cp -r "$HERE/tasks/$TASK/hidden/." "$1/"
+  (cd "$HERE/tasks/$TASK/hidden" && find . -type f) | (cd "$1" && xargs touch)
+  if (cd "$1" && verifier > "$2/before.log" 2>&1); then
+    echo "The hidden tests of $TASK pass without the fix: see $2/before.log" >&2; exit 1
+  fi
+  (cd "$1" && patch -s -p1 < "$HERE/tasks/$TASK/reference.patch")
+  if ! (cd "$1" && verifier > "$2/after.log" 2>&1); then
+    echo "The hidden tests of $TASK fail with the reference fix: see $2/after.log" >&2; exit 1
+  fi
+}
+
+if [ ! -f "$CACHE/checked" ] && [ "$LANGUAGE" = rust ]; then
+  # A home of its own, which every run copies: the registry holds every crate the workspace locks, downloaded and,
+  # where the check built it, unpacked, as an IDE leaves it. The toolchain a rust-toolchain.toml names is installed
+  # here as well, so that no run downloads one. What the check compiled is not kept: a run starts without a build.
+  rm -rf "$CACHE" && mkdir -p "$CACHE/home"
+  home "$CACHE/home"
+  cp -a "$BASE" "$CACHE/cargo"
+  (cd "$CACHE/cargo" && "$CARGO" --version && "$CARGO" fetch) > "$CACHE/fetch.log" 2>&1 \
+    || { echo "The crates of $TASK do not download: see $CACHE/fetch.log" >&2; exit 1; }
+  # The verifier's test targets once, which unpacks and compiles the crates they need and proves the registry
+  # complete without the network.
+  (cd "$CACHE/cargo" && "$CARGO" test --offline --no-run $TESTS > "$CACHE/cargo.log" 2>&1) \
+    || { echo "The tests of $TASK do not compile offline: see $CACHE/cargo.log" >&2; exit 1; }
+  check "$CACHE/cargo" "$CACHE"
+  rm -rf "$CACHE/cargo"
+  touch "$CACHE/checked"
 fi
 
 if [ ! -f "$CACHE/checked" ]; then
@@ -40,15 +78,7 @@ if [ ! -f "$CACHE/checked" ]; then
   python3 "$HERE/lib/uninstall.py" "$CACHE/home/.m2/repository"
 
   # The hidden tests fail on the commit before the fix and pass with the reference fix.
-  cp -r "$HERE/tasks/$TASK/hidden/." "$CACHE/maven/"
-  (cd "$HERE/tasks/$TASK/hidden" && find . -type f) | (cd "$CACHE/maven" && xargs touch)
-  if (cd "$CACHE/maven" && verifier > "$CACHE/before.log" 2>&1); then
-    echo "The hidden tests of $TASK pass without the fix: see $CACHE/before.log" >&2; exit 1
-  fi
-  (cd "$CACHE/maven" && patch -s -p1 < "$HERE/tasks/$TASK/reference.patch")
-  if ! (cd "$CACHE/maven" && verifier > "$CACHE/after.log" 2>&1); then
-    echo "The hidden tests of $TASK fail with the reference fix: see $CACHE/after.log" >&2; exit 1
-  fi
+  check "$CACHE/maven" "$CACHE"
 
   # Jenesis: one build of the project as the Jenesis arm holds it, and the briefing that arm is given.
   cp -a "$BASE" "$CACHE/jenesis"

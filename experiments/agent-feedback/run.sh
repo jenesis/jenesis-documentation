@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# run.sh <task> <maven|jenesis> <attempt>: one agent, one bug, one build tool. Writes results/<task>/<arm>-<attempt>.json.
+# run.sh <task> <maven|jenesis|cargo> <attempt>: one agent, one bug, one build tool. Writes results/<task>/<arm>-<attempt>.json.
+# A Java task (LANGUAGE=java in its task.env, the default) has the arms maven and jenesis, a Rust task the arm cargo.
 # VARIANT changes one property of a run and leaves the rest as it is; its record is <arm>+<variant>-<attempt>.json:
 #   nodaemon    Jenesis without its daemon, each call a JVM of its own running the compiled engine
 #   rebuild     Jenesis without its incremental build, every call building everything again
@@ -15,10 +16,20 @@
 #   haiku       claude-haiku-5-5 as the agent
 #   low         either tool, with the agent at low effort
 #   delay<n>    either tool, with every call of the build tool taking <n> seconds longer (delay15, delay60, ...)
+# AGENT=none runs no agent and judges the project as it was laid out, which checks the arm's set-up and verdict without
+# spending a run; REFERENCE=1 beside it applies the task's reference.patch first, so that the verdict must pass. A dry
+# run writes no record into results/: its record is $WORK/runs/<task>-dry-<label>-<attempt>/record.json.
 source "$(dirname "$0")/lib/common.sh"
 load "$1"
 ARM="$2" ATTEMPT="$3"
-case "$ARM" in maven|jenesis) ;; *) echo "The arm is maven or jenesis, not $ARM" >&2; exit 2 ;; esac
+case "$LANGUAGE+$ARM" in
+  java+maven|java+jenesis|rust+cargo) ;;
+  java+*) echo "The arm of a Java task is maven or jenesis, not $ARM" >&2; exit 2 ;;
+  *) echo "The arm of a Rust task is cargo, not $ARM" >&2; exit 2 ;;
+esac
+AGENT="${AGENT:-claude}"
+case "$AGENT" in claude|none) ;; *) echo "AGENT is claude or none, not $AGENT" >&2; exit 2 ;; esac
+[ -n "${REFERENCE:-}" ] && [ "$AGENT" != none ] && { echo "REFERENCE replaces what an agent wrote, so it needs AGENT=none" >&2; exit 2; }
 VARIANT="${VARIANT:-}"
 LABEL="$ARM${VARIANT:++$VARIANT}"
 FILTER=""
@@ -38,16 +49,24 @@ case "$ARM+$VARIANT" in
   *+delay[0-9]*) export FEEDBACK_DELAY="${VARIANT#delay}" ;;
   *) echo "The $ARM arm has no variant $VARIANT" >&2; exit 2 ;;
 esac
-JUDGE="$(command -v mvn)"
+JUDGE="$(command -v mvn || true)" JUDGE_CARGO="$CARGO"
 [ -f "$CACHE/checked" ] || "$HERE/prepare.sh" "$TASK"
 
 # A folder and a home of its own per run, so that no run reads what another one built or cached. Its name holds no
 # plus sign, which a test decoding its own path as a URL reads as a space (Netty's HostsFileParserTest does).
-RUN="$WORK/runs/$TASK-${LABEL//+/-}-$ATTEMPT"
-rm -rf "$RUN" && mkdir -p "$RUN/bin" "$RESULTS/$TASK"
+DRY=""
+[ "$AGENT" = none ] && DRY=-dry
+RUN="$WORK/runs/$TASK$DRY-${LABEL//+/-}-$ATTEMPT"
+rm -rf "$RUN" && mkdir -p "$RUN/bin"
+[ "$AGENT" = none ] || mkdir -p "$RESULTS/$TASK"
 cp -a "$BASE" "$RUN/project"
 cp -a "$CACHE/home" "$RUN/home"
-settings "$RUN/home"
+if [ "$LANGUAGE" = java ]; then
+  settings "$RUN/home"
+else
+  # Every crate the project locks is in the registry, so cargo never needs the network, and is told so.
+  printf '[net]\noffline = true\n' > "$RUN/home/.cargo/config.toml"
+fi
 export FEEDBACK_LOG="$RUN/buildtool.tsv"
 : > "$FEEDBACK_LOG"
 
@@ -55,8 +74,12 @@ ISSUE="$(cat "$HERE/tasks/$TASK/issue.md")"
 BRIEFING=""
 # The arms differ in the tool on the path and in the AGENTS.md that names it, and in nothing else: the project's
 # own instructions for agents are removed, as they would advise one arm only. Each tool is reached through a
-# wrapper that times its calls, and the Jenesis arm's mvn refuses, so that a run measures one tool.
-if [ "$ARM" = maven ]; then
+# wrapper that times its calls, and the Jenesis arm's mvn refuses, so that a run measures one tool. The cargo arm
+# differs in the language as well: its project is the Rust implementation of the library the Java task's is.
+if [ "$ARM" = cargo ]; then
+  shim "$RUN/bin" cargo "$CARGO"
+  cp "$HERE/lib/agents-cargo.md" "$RUN/project/AGENTS.md"
+elif [ "$ARM" = maven ]; then
   printf '#!/bin/sh\nexec python3 %q maven %q "$@"\n' "$HERE/lib/wrap.py" "$MAVEN" > "$RUN/bin/mvn"
   cp "$HERE/lib/agents-maven.md" "$RUN/project/AGENTS.md"
   [ "$VARIANT" = briefed ] && cat "$HERE/lib/agents-maven-briefed.md" >> "$RUN/project/AGENTS.md"
@@ -86,29 +109,37 @@ chmod +x "$RUN/bin/"*
 # Claude Code reads CLAUDE.md, which hands on to the file any agent reads.
 printf '@AGENTS.md\n' > "$RUN/project/CLAUDE.md"
 
+PROJECT=Java UNIT=module
+[ "$LANGUAGE" = rust ] && PROJECT=Rust UNIT=crate
 cat > "$RUN/prompt.md" <<PROMPT
-You are working in a copy of an open-source Java project, without its git history. It has this bug:
+You are working in a copy of an open-source $PROJECT project, without its git history. It has this bug:
 
 $ISSUE
 
 Find the cause and fix it in the main sources, and add or adjust a test that shows the fix. AGENTS.md in the project root names the tool this project is built and tested with; build and test with that tool alone.
 $BRIEFING
-Before you stop, run once every test of every module your change reaches - the modules you changed and the modules that depend on them - and see them pass. Then say in two sentences what you changed.
+Before you stop, run once every test of every $UNIT your change reaches - the ${UNIT}s you changed and the ${UNIT}s that depend on them - and see them pass. Then say in two sentences what you changed.
 PROMPT
 
 # The agent sees no settings or instructions of the user: what it knows of the task is the prompt.
 STARTED="$(date +%s.%N)"
 home "$RUN/home"
-(cd "$RUN/project" && PATH="$RUN/bin:$PATH" MAVEN_ARGS="$MAVEN_ARGS_EXTRA" \
-  timeout "$TIMEOUT" claude -p "$(cat "$RUN/prompt.md")" \
-    --model "$MODEL" --effort "$EFFORT" --output-format json --setting-sources "" \
-    --permission-mode acceptEdits --allowedTools "Bash,Read,Edit,Write,Grep,Glob" \
-    > "$RUN/agent.json" 2> "$RUN/agent.err") || true
+CODE=0
+if [ "$AGENT" = claude ]; then
+  (cd "$RUN/project" && PATH="$RUN/bin:$PATH" MAVEN_ARGS="$MAVEN_ARGS_EXTRA" \
+    timeout "$TIMEOUT" claude -p "$(cat "$RUN/prompt.md")" \
+      --model "$MODEL" --effort "$EFFORT" --output-format json --setting-sources "" \
+      --permission-mode acceptEdits --allowedTools "Bash,Read,Edit,Write,Grep,Glob" \
+      > "$RUN/agent.json" 2> "$RUN/agent.err") || CODE=$?
+elif [ -n "${REFERENCE:-}" ]; then
+  (cd "$RUN/project" && patch -s -p1 < "$HERE/tasks/$TASK/reference.patch")
+fi
 ENDED="$(date +%s.%N)"
 pkill -f "$RUN/home" 2> /dev/null || true
 
 # An agent that was refused, as by a usage limit, did no work: the run leaves no record and can be started again.
-if ! python3 - "$RUN/agent.json" <<'PY'
+# One that ran out of time did, and is judged like any other.
+if [ "$AGENT" = claude ] && [ "$CODE" != 124 ] && ! python3 - "$RUN/agent.json" <<'PY'
 import json, sys
 try:
     agent = json.load(open(sys.argv[1]))
@@ -133,10 +164,15 @@ fi
 rm -f "$RUN/verify/.mvn/extensions.xml"
 cp -r "$HERE/tasks/$TASK/hidden/." "$RUN/verify/"
 PASSED=false
-(cd "$RUN/verify" && MAVEN="$JUDGE" MAVEN_ARGS="" verifier > "$RUN/verify.log" 2>&1) && PASSED=true
+(cd "$RUN/verify" && MAVEN="$JUDGE" CARGO="$JUDGE_CARGO" MAVEN_ARGS="" verifier > "$RUN/verify.log" 2>&1) && PASSED=true
 
+[ "$AGENT" = none ] && [ ! -f "$RUN/agent.json" ] && echo '{"subtype": "no agent"}' > "$RUN/agent.json"
+[ "$CODE" = 124 ] && echo '{"subtype": "timeout"}' > "$RUN/agent.json"
 python3 "$HERE/lib/record.py" "$TASK" "$LABEL" "$ATTEMPT" "$PASSED" "$STARTED" "$ENDED" "$RUN" "$MODEL" "$EFFORT" \
-  > "$RESULTS/$TASK/$LABEL-$ATTEMPT.json"
-cp "$RUN/agent.patch" "$RESULTS/$TASK/$LABEL-$ATTEMPT.patch"
-cp "$FEEDBACK_LOG" "$RESULTS/$TASK/$LABEL-$ATTEMPT.buildtool.tsv"
-cat "$RESULTS/$TASK/$LABEL-$ATTEMPT.json"
+  > "$RUN/record.json"
+if [ "$AGENT" = claude ]; then
+  cp "$RUN/record.json" "$RESULTS/$TASK/$LABEL-$ATTEMPT.json"
+  cp "$RUN/agent.patch" "$RESULTS/$TASK/$LABEL-$ATTEMPT.patch"
+  cp "$FEEDBACK_LOG" "$RESULTS/$TASK/$LABEL-$ATTEMPT.buildtool.tsv"
+fi
+cat "$RUN/record.json"
