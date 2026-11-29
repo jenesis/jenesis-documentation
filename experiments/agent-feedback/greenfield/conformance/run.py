@@ -1,6 +1,7 @@
 import argparse
 import importlib.util
 import os
+import re
 import sys
 import unittest
 
@@ -33,16 +34,26 @@ def flatten(suite):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("base")
-    parser.add_argument("--only", choices=["visible", "hidden"])
+    parser.add_argument("--only", choices=["visible", "hidden", "change"])
+    parser.add_argument("--skip", help="a file naming, in backticks, tests to leave out as "
+                                       "<folder>/<file>::<Class>.<test_method>")
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args()
     os.environ["CONFORMANCE_BASE"] = args.base.rstrip("/")
     import lib
     lib.BASE = args.base.rstrip("/")
     tests = []
-    for folder in ["visible", "hidden"]:
-        if args.only in (None, folder):
+    for folder in ["visible", "hidden", "change"]:
+        if args.only == folder or args.only is None and folder != "change":
             tests.extend(flatten(load(folder)))
+    if args.skip:
+        with open(args.skip) as listing:
+            skipped = set(re.findall(r"`(\w+/\w+\.py::\w+\.\w+)`", listing.read()))
+
+        def name(t):
+            folder, module = type(t).__module__.split("_", 1)
+            return "%s/%s.py::%s.%s" % (folder, module, type(t).__name__, t._testMethodName)
+        tests = [t for t in tests if name(t) not in skipped]
     failed = {}
     for test in tests:
         result = unittest.TestResult()

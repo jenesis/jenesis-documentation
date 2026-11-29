@@ -231,3 +231,58 @@ suite passes, the wall time, the cost, the build invocations and how many of the
 compiler round trips, and the throughput of the service under load. An interaction shows as a gap between Java and
 Rust that changes along the model axis, in the pass rate or in the failed builds, not as either language being cheaper
 overall. The bug pairs that exist in both languages are run over the same four models.
+
+## Phase two: the change request
+
+`CHANGE.md` is handed to an agent together with the service it wrote in phase one, and asks for **tariff
+schedules**: a schedule takes effect from a stated instant and sets a factor on every lock fee, the minimum toll and
+the rebate cap; a toll is priced under the schedule in force at the passage's `enteredAt`. It adds §17 (three
+endpoints under `/tariff/schedules`, eight rules) and amends R2.5, R4.3, R4.9, R4.10, R5.2, R6.2, R8.1, R10.3,
+R13.3, R13.4, R14 and R15, listed in its §18. At about 1 000 words it is a fifth of `SPEC.md`.
+
+**Why this change.** It was chosen over a new operator tier because it reaches nearly every path of the phase-one
+service rather than one branch of the discount: the lock-fee formula and the minimum (quotes, passages and the import
+alike), the toll's shape, the listing's parameters, the rebate of a claim both at lodging and at assessment (through
+the passage it names, so the claim code has to find the passage's schedule), and the statement. It also adds what a
+real tariff change brings - a time-dependent lookup with an inclusive boundary, and the rule that what was recorded
+is never repriced, which the clock moving backwards (R2.2) would otherwise make ambiguous (R17.6). Schedules can
+never be changed or withdrawn, so the schedule a toll names always means the same figures; that keeps the change
+free of a versioning question the phase-one model has no answer for.
+
+**Running it.** `reference/server_changed.py` is `reference/server.py` with the change applied (about 70 lines).
+`conformance/change/` holds 35 hidden checks in one file under the same conventions as `hidden/`; `run.py --only
+change` runs them, and `run.py --skip conformance/change/AMENDED.md` leaves out the original checks the change
+amends. `GREENFIELD_PHASE=2 score.py ...` does both, scoring visible and hidden without the amended checks and adding
+`change_passed`/`change_total` to the figures.
+
+**Validation.**
+
+| Suite | `server_changed.py` | `server.py` |
+|---|---|---|
+| change | 35/35 | 0/35 |
+| hidden, amended checks left out | 98/98 | 99/99 with them |
+| visible, amended checks left out | 31/31 | 33/33 with them |
+
+The change amends one hidden check (`Statement.test_empty_month`, the statement gains `bySchedule`) and two visible
+ones (worked example 1's whole toll, the visible statement); `conformance/change/AMENDED.md` names them and the change
+check carrying each amended expectation. Every other original check passes unchanged against `server_changed.py`.
+Each of these single-line faults in `server_changed.py` is caught by the change suite, and by no check of the hidden
+suite:
+
+| Mutation | Change checks failing | Rules |
+|---|---|---|
+| schedule in force from `effectiveFrom` exclusive | 3 | R6.2, R17.5 |
+| passage priced under the schedule at recording time, not entry | 4 | R6.2, R8.1, R13.3 |
+| quotes priced under `BASE` | 9 | R4.3, R4.8, R4.9, R5.2, R17.5 |
+| lock factor applied after the 4-place rounding | 2 | R4.3, R4.9 |
+| minimum fixed at 7.50 | 2 | R4.9, R17.5 |
+| rebate cap fixed at 0.40 | 7 | R10.3, R11.3, R11.4, R13.3 |
+| a schedule effective exactly at the clock accepted | 1 | R17.2 |
+| `bySchedule` ordered by code | 2 | R13.3, R17.4 |
+| listing ignores the `schedule` filter | 2 | R8.1, R17.6 |
+| reset keeps published schedules | 29 | R2.5 and most others |
+| clash checked before the effective date | 1 | R17.2 |
+
+The expected figures of the change suite were worked by hand from the rules (worked example 4 is in `CHANGE.md`), not
+read off the reference. Where the two first disagreed (seven figures), the hand working was wrong each time - four of
+them an instant that fell in the night or weekend band - and was redone before the figure was taken.

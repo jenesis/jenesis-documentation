@@ -8,7 +8,10 @@ The lines of the tests are counted apart from those of the service. A test sourc
 a file of a module whose module-info.java declares @jenesis.test (Jenesis), or a file under the tests/ folder beside a
 Cargo.toml; in a Rust file, the lines of an item marked #[cfg(test)], #[test] or #[<crate>::test] are test lines, and
 so is the file of a module such an item declares without a body. A module-info.java is counted on neither side: it is
-the build descriptor of the Jenesis arm, as pom.xml and Cargo.toml are of the others, and its pins would inflate it."""
+the build descriptor of the Jenesis arm, as pom.xml and Cargo.toml are of the others, and its pins would inflate it.
+
+With GREENFIELD_PHASE=2 the service is the one CHANGE.md was applied to: the visible and hidden suites run without the
+checks conformance/change/AMENDED.md names, and the change suite runs as well, reported as change_passed/change_total."""
 import json
 import os
 import re
@@ -41,11 +44,15 @@ def answers(port):
         return False
 
 
+PHASE_TWO = os.environ.get("GREENFIELD_PHASE") == "2"
+AMENDED = ["--skip", os.path.join(HERE, "conformance", "change", "AMENDED.md")] if PHASE_TWO else []
+
+
 def suite(port, half, logs):
     try:
         done = subprocess.run(
             [sys.executable, "-B", os.path.join(HERE, "conformance", "run.py"), "http://127.0.0.1:%d" % port, "--only", half,
-             "-v"], capture_output=True, text=True, timeout=900)
+             "-v"] + AMENDED, capture_output=True, text=True, timeout=900)
         output = done.stdout + done.stderr
     except subprocess.TimeoutExpired as expired:
         output = (expired.stdout or b"").decode() + "\nThe suite did not end within 900 seconds\n"
@@ -142,6 +149,7 @@ def main():
             time.sleep(0.05)
         visible = suite(port, "visible", logs)
         hidden = suite(port, "hidden", logs)
+        change = suite(port, "change", logs) if PHASE_TWO else None
         stopped = None
         if service.poll() is None:
             os.killpg(service.pid, signal.SIGTERM)
@@ -160,7 +168,7 @@ def main():
     descriptors = ["pom.xml", "Cargo.toml", "Cargo.lock", os.path.join("sources", "module-info.java"),
                    os.path.join("tests", "module-info.java")]
     files, count, test_files, test_count = lines(project)
-    json.dump({
+    figures = {
         "visible_passed": visible[0],
         "visible_total": visible[1],
         "hidden_passed": hidden[0],
@@ -174,7 +182,10 @@ def main():
         "scripts_changed": changed(project, starter, ["build.sh", "run.sh"]),
         "descriptor_changed": changed(project, starter,
                                       [name for name in descriptors if os.path.exists(os.path.join(starter, name))]),
-    }, sys.stdout)
+    }
+    if change is not None:
+        figures["change_passed"], figures["change_total"] = change
+    json.dump(figures, sys.stdout)
     print()
 
 
