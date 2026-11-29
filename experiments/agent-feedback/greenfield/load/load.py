@@ -376,7 +376,7 @@ def moment(text):
     return datetime.datetime.fromisoformat(found.group(1) + (found.group(2) or ".0")[:7] + zone).timestamp()
 
 
-def analyse(vegeta, results):
+def analyse(vegeta, results, expected=None):
     encoded = subprocess.run([vegeta, "encode", "-to", "json", results], check=True, capture_output=True, text=True)
     latencies, errors, first, last = [], {}, None, None
     for line in encoded.stdout.splitlines():
@@ -386,8 +386,9 @@ def analyse(vegeta, results):
         first = start if first is None else min(first, start)
         last = max(last or 0, start + result["latency"] / 1e9)
         path = urllib.parse.urlsplit(result.get("url", "")).path
-        expected = EXPECTED.get((result.get("method", "GET"), path), 200)
-        if result["code"] != expected or result.get("error"):
+        method = result.get("method", "GET")
+        status = expected(method, path) if expected else EXPECTED.get((method, path), 200)
+        if result["code"] != status or result.get("error"):
             key = str(result["code"]) if result["code"] else (result.get("error") or "error")[:80]
             errors[key] = errors.get(key, 0) + 1
     ordered = sorted(latencies)
@@ -409,7 +410,8 @@ def sampler(pid, samples, stop):
         samples.append(rss(pid))
 
 
-def main():
+def main(seed=seed, targets=targets, expected=None, lazy=("C",)):
+    """Runs the load test; another job's driver hands its own seed, targets, expected status and lazy scenarios."""
     project, vegeta, out, raw = sys.argv[1:5]
     harness = {int(core) for core in setting("HARNESS_CPU", "3").split(",")}
     os.sched_setaffinity(0, harness)
@@ -453,11 +455,11 @@ def main():
             pid = service.process.pid
             state = seed(service.port, random.Random(base))
             after_seed = rss(pid)
-            pairs = list(state["pairs"])
+            pairs = list(state.get("pairs", ()))
             name = os.path.join(raw, "%s-%d" % (scenario, repetition + 1))
             warm = targets(scenario, state, service.port, rng, rates[scenario] * warmup + 10, "W", pairs)
             attack(vegeta, driver_cpus, warm, rates[scenario], warmup, connections, name + ".warmup.bin",
-                   scenario == "C")
+                   scenario in lazy)
             os.remove(name + ".warmup.bin")
             lines = targets(scenario, state, service.port, rng, rates[scenario] * measure + 10, "M", pairs)
             samples, stop = [], threading.Event()
@@ -465,11 +467,11 @@ def main():
             busy = cpu(pid)
             thread.start()
             driver = attack(vegeta, driver_cpus, lines, rates[scenario], measure, connections, name + ".bin",
-                            scenario == "C")
+                            scenario in lazy)
             busy = cpu(pid) - busy
             stop.set()
             thread.join()
-            result = analyse(vegeta, name + ".bin")
+            result = analyse(vegeta, name + ".bin", expected)
             result.update({
                 "offered_rate": rates[scenario],
                 "rss_after_seed_kb": after_seed,
