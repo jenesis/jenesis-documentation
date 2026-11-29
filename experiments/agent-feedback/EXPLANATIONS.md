@@ -1,0 +1,126 @@
+# Why the numbers came out as they did
+
+The records say what happened. This file says why, as far as it was traced, and how each explanation was checked.
+An explanation that was not checked is marked as open.
+
+## Bug fixes: Maven against Jenesis
+
+**Cost follows the model, time follows the build.** Sonnet halves the cost of a fix in every cell and changes no
+wall time, because the minutes of a run are spent waiting for the build tool and for the model's turns, and a
+cheaper model takes as many turns. On the large projects 23 of the 35 agent hours were spent inside a build tool.
+
+**Maven is slow where a fix crosses modules.** The agent cannot test a module against a changed sibling without
+building the sibling, so it asks for `-am` or installs first, and each such call rebuilds everything upstream. A
+Netty run that timed out made that call seven times at about four minutes each. Jenesis keeps every step's output,
+so the same question costs the changed steps alone.
+
+**The daemon is what makes Jenesis fast on Netty.** Without it the same fix takes 312 seconds against 230 and nine
+build calls against three or four: every call pays the JVM start and the engine's compilation, and the agent,
+seeing slower answers, splits its work into more calls.
+
+**Low effort saves money except where the build is slow.** With low effort the model checks less before it calls
+the tool, which saves tokens in five of six cells. On Netty with Maven each wrong guess costs a build of minutes,
+so the run takes 654 seconds against 380.
+
+**A long shell limit costs money on Jenesis.** The agent waits on one call instead of reading the progress and
+acting, and the conversation it carries while waiting is paid for again on the next turn.
+
+**The Maven build cache slows Wicket** (793 seconds against 272). The extension hashes every module's inputs on
+every call, and the agent's calls are narrow enough that the hashing costs more than the work it saves.
+
+**Without the briefing the agent makes more build calls** (five against two on Wicket). It learns the selectors by
+trying them. The time this costs is not significant in five attempts.
+
+**mvnd, parallel Maven and a briefed Maven show no gain.** The agent's calls are single-module and short of
+anything a daemon or a second thread would speed up; the cost is in how often the upstream is rebuilt.
+
+**The slow tail is repeated verification, not a slow first build.** The slowest runs repeat a slow command: `-am`
+seven times, the whole Guava build four times of which two after it had passed, a flaky test of the agent's own
+run hundreds of times.
+
+**Open:** two runs of about 1,400 seconds with about 200 seconds of build (`netty jenesis+verbose 4`,
+`netty maven+low 4`). Their transcripts were not kept, so the idle time is unexplained.
+
+## Greenfield: twelve services
+
+**The build tool does not matter on a new project.** Every agent made two to six build calls that took 7 to 35
+seconds together, out of 187 to 626 seconds. The time is the model writing 1,100 to 2,500 lines. Rust's compile
+costs about ten seconds more than Java's and disappears in that.
+
+**Sonnet is fastest because it writes the service in one go.** Sonnet and Fable took 11 to 15 turns; in Java both
+wrote every file from the shell in a handful of commands. Opus took 31 to 33 turns for the same amount of code,
+file by file with checks between.
+
+**Haiku is slow and not cheap because it thinks more.** It wrote about as much code as the others (some 100,000
+characters of visible output) but was billed 130,000 to 157,000 output tokens against 30,000 to 41,000. The
+difference is reasoning that the transcript does not show, about five times that of the larger models, over 52 to
+80 turns. At Haiku's price that still lands near Sonnet's bill, and at ten minutes instead of three.
+
+**No model had more trouble with Rust.** Failed builds were zero in every Rust cell and one each in two Java cells.
+The borrow checker did not cost a round trip here: the service keeps one state behind one lock, which is the
+shape Rust accepts without argument.
+
+## Greenfield: why the services run as they do
+
+Checked with `greenfield/load/bykind.py`, which splits a window's latency by kind of request, with a profile of
+the Rust service under callgrind, and by reading the code.
+
+**Every service is serialised by one lock.** The specification asks that requests behave as if processed one at a
+time, and all twelve answered with a single lock around the state: `synchronized`, a `ReentrantLock`, a
+`ReentrantReadWriteLock` (Fable, Maven arm), or one `Mutex` in Rust. Two cores therefore help only with parsing
+and writing JSON. Throughput is decided by how long the lock is held.
+
+**How long the lock is held is decided by indexes.** The mix lists an operator's passages and computes an
+operator's statement over 50,000 passages.
+
+| Service | Listing and statement | Result on the mix |
+|---|---|---|
+| Fable, both Java arms | passages kept sorted in tree maps, one per operator | 8,000 a second |
+| Opus, Maven arm | a list per operator | 8,000 a second |
+| Opus, Jenesis arm | scans and sorts all 50,000 on every listing and statement | 250 a second |
+| Sonnet, Maven arm | scans all passages, about 25 ms a listing under the lock | 125 a second |
+
+In the Opus Jenesis-arm service a statement takes 17 ms and a listing 3.5 ms with the lock held, so at 500
+requests a second the lock is busy most of the time and every other request queues behind it. Its sibling from
+the same model and the same prompt has the index. That is run-to-run variation in design, not an effect of the
+build tool.
+
+**A 45 ms plateau in four Java services is Nagle's algorithm.** The JDK's HTTP server writes the headers and the
+body separately and leaves Nagle's algorithm on, so a response larger than one segment waits for the client's
+delayed acknowledgement. Opus and Fable set `sun.net.httpserver.nodelay=true` in `main`; Sonnet and Haiku did
+not. Their listings take 47 ms at any load while every other request takes half a millisecond. Checked: the Haiku
+Jenesis-arm service started with `-Dsun.net.httpserver.nodelay=true` answers a listing in 3.5 ms, and the 90th
+percentile of the mix falls from 45 ms to 3.4 ms. The Rust server writes headers and body together and has no
+such stall.
+
+**Rust is slower on large quotes because it was written like Java.** A quote of 1,000 lines takes 28 ms in every
+Rust service and about 7 ms in the better Java ones, single requests included, so it is not contention. The
+profile of the Opus service: about 45 % of the instructions are `malloc` and `free`, another 15 % are inserts
+into and drops of the `BTreeMap` behind `serde_json::Value`, and decimal arithmetic is about 5 %. All four Rust
+services parse into and answer from untyped `Value` trees; none derives a typed structure. That is the style
+Jackson's tree model has in Java, where a short-lived tree costs a pointer bump and dies in the young generation.
+In Rust each node is a call to the system allocator. A typed request and response, or another allocator, was not
+tried.
+
+**Rust's memory depends on what the model stored.** The Opus and Sonnet services keep the rendered JSON tree of
+every passage next to its fields and grow by 95 MB per 10,000 imported passages, 470 MB after the seed. Haiku's
+keeps typed fields alone and ends at 98 MB, Fable's at 123 MB. The Java services are sized by the fixed 512 MB
+heap, not by what they hold.
+
+**Fable's services list fastest because the order is kept, not computed.** The listing scenario asks for pages in
+order of entry. Fable's Java services walk a sorted map and Fable's Rust service does the like, about 3 ms of
+processor a listing; the others collect, sort and then cut the page, 8 to 18 ms.
+
+**Open:** why large quotes cost 19 to 23 ms of processor in three Java services (Opus Jenesis arm, both Sonnet
+arms) against 7 to 10 ms in the others, and why Fable's Rust service is the slowest of the four on quotes (41 ms).
+
+## What to say about it
+
+- The language set the floor for start-up and idle memory, and nothing else that was measured.
+- What decided throughput were three decisions a reviewer would catch: an index, a socket option, and typed
+  against untyped JSON. Each was made differently by the same model on different runs or by different models
+  on the same prompt.
+- None of the three is visible in the conformance suite, which every service passed. A load test is the only place
+  they show.
+- One run per cell: the explanations above are about these twelve services, not about what a model does on
+  average.
