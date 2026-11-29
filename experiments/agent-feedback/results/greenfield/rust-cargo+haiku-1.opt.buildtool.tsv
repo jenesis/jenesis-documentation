@@ -1,0 +1,22 @@
+cargo	1795989988.216	17.478	0	1888	build --release
+cargo	1795990005.730	0.043	0	36	--version
+cargo	1795990530.952	0.743	101	5163	build --release
+cargo	1795990538.468	4.004	0	830	build --release
+cargo	1795990546.872	3.892	0	235	build --release
+cargo	1795990550.793	2.625	101	6843	test --release
+cargo	1795990562.551	2.462	0	2015	test --release
+cargo	1795990567.850	3.872	0	235	build --release
+cargo	1795990902.126	4.309	0	604	test --release time_quotes_parts -- --ignored --nocapture
+cargo	1795991018.152	0.543	101	590	test --release
+cargo	1795991023.997	2.527	0	2168	test --release
+cargo	1795991074.107	4.164	0	580	build --release
+cargo	1795991087.696	2.783	0	2168	test --release
+cargo	1795991090.511	4.108	0	235	build --release
+cargo	1795991129.642	3.516	0	516	test --release time_read -- --ignored --nocapture
+cargo	1795991133.188	4.057	0	235	build --release
+cargo	1795991150.780	2.738	0	2168	test --release
+cargo	1795991153.550	4.142	0	235	build --release
+cargo	1795991361.276	4.132	0	235	build --release
+cargo	1795991365.437	2.783	0	2168	test --release
+cargo	1795991376.834	0.109	0	62	build --release
+cargo	1795991383.622	0.103	0	62	build --release
