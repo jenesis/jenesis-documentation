@@ -1,0 +1,100 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/tdigest-nan-java/build.jenesis/process-test.properties /home/user/work/runs/tdigest-nan-java-jenesis-sonnet-1/project/build.jenesis/process-test.properties
+--- /home/user/work/base/tdigest-nan-java/build.jenesis/process-test.properties	1970-01-01 00:00:00.000000000 +0000
++++ /home/user/work/runs/tdigest-nan-java-jenesis-sonnet-1/project/build.jenesis/process-test.properties	2026-11-29 18:42:53.967114524 +0000
+@@ -0,0 +1,5 @@
++-ea
++-Xmx4g=
++-Duser.language=en
++-Duser.country=US
++-Dfile.encoding=UTF-8
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/tdigest-nan-java/jenesis.properties /home/user/work/runs/tdigest-nan-java-jenesis-sonnet-1/project/jenesis.properties
+--- /home/user/work/base/tdigest-nan-java/jenesis.properties	1970-01-01 00:00:00.000000000 +0000
++++ /home/user/work/runs/tdigest-nan-java-jenesis-sonnet-1/project/jenesis.properties	2026-11-29 18:27:26.169355872 +0000
+@@ -0,0 +1,3 @@
++# The test groups surefire leaves out by the pom (<excludedGroups>): those that generate or read the files of the
++# cross-language serialization checks, which the profiles of the pom run on their own.
++jenesis.test.tag=-generate_java_files+-check_cpp_files+-check_go_files+-check_cpp_historical_files
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/tdigest-nan-java/src/main/java/org/apache/datasketches/tdigest/TDigestDouble.java /home/user/work/runs/tdigest-nan-java-jenesis-sonnet-1/project/src/main/java/org/apache/datasketches/tdigest/TDigestDouble.java
+--- /home/user/work/base/tdigest-nan-java/src/main/java/org/apache/datasketches/tdigest/TDigestDouble.java	2026-11-29 18:25:02.869350747 +0000
++++ /home/user/work/runs/tdigest-nan-java-jenesis-sonnet-1/project/src/main/java/org/apache/datasketches/tdigest/TDigestDouble.java	2026-11-29 19:17:32.915225694 +0000
+@@ -224,8 +224,9 @@
+     weightDelta -= centroidWeights_[lower] / 2.0;
+     weightDelta += centroidWeights_[upper] / 2.0;
+     if ((centroidMeans_[upper] - centroidMeans_[lower]) > 0) {
+-      return (weightBelow + ((weightDelta * (value - centroidMeans_[lower]))
+-          / (centroidMeans_[upper] - centroidMeans_[lower]))) / centroidsWeight_;
++      final double frac = (value / 2.0 - centroidMeans_[lower] / 2.0)
++          / (centroidMeans_[upper] / 2.0 - centroidMeans_[lower] / 2.0);
++      return (weightBelow + (weightDelta * frac)) / centroidsWeight_;
+     }
+     return (weightBelow + (weightDelta / 2.0)) / centroidsWeight_;
+   }
+@@ -250,12 +251,14 @@
+     if (weight > (centroidsWeight_ - 1.0)) { return maxValue_; }
+     final double firstWeight = centroidWeights_[0];
+     if ((firstWeight > 1) && (weight < (firstWeight / 2.0))) {
+-      return minValue_ + (((weight - 1.0) / ((firstWeight / 2.0) - 1.0)) * (centroidMeans_[0] - minValue_));
++      final double t = (weight - 1.0) / ((firstWeight / 2.0) - 1.0);
++      return (minValue_ * (1.0 - t)) + (centroidMeans_[0] * t);
+     }
+     final double lastWeight = centroidWeights_[numCentroids_ - 1];
+     if ((lastWeight > 1) && ((centroidsWeight_ - weight) <= (lastWeight / 2.0))) {
+-      return maxValue_ + (((centroidsWeight_ - weight - 1.0) / ((lastWeight / 2.0) - 1.0))
+-          * (maxValue_ - centroidMeans_[numCentroids_ - 1]));
++      final double t = (centroidsWeight_ - weight - 1.0) / ((lastWeight / 2.0) - 1.0);
++      final double r = maxValue_ + (t * (maxValue_ - centroidMeans_[numCentroids_ - 1]));
++      return Double.isFinite(r) ? r : maxValue_;
+     }
+ 
+     // interpolate between extremes
+@@ -594,8 +597,9 @@
+       }
+       if (addThis) { // merge into existing centroid
+         centroidWeights_[numCentroids_ - 1] += weights[current];
+-        centroidMeans_[numCentroids_ - 1] += ((values[current] - centroidMeans_[numCentroids_ - 1])
+-            * weights[current]) / centroidWeights_[numCentroids_ - 1];
++        // overflow-safe form of mean += (value - mean) * w / totalWeight
++        final double r = (double) weights[current] / centroidWeights_[numCentroids_ - 1];
++        centroidMeans_[numCentroids_ - 1] = (centroidMeans_[numCentroids_ - 1] * (1.0 - r)) + (values[current] * r);
+       } else { // copy to a new centroid
+         weightSoFar += centroidWeights_[numCentroids_ - 1];
+         centroidMeans_[numCentroids_] = values[current];
+@@ -642,6 +646,10 @@
+   }
+ 
+   private static double weightedAverage(final double x1, final double w1, final double x2, final double w2) {
+-    return ((x1 * w1) + (x2 * w2)) / (w1 + w2);
++    final double w = w1 + w2;
++    final double r = ((x1 * w1) + (x2 * w2)) / w;
++    if (Double.isFinite(r) || !Double.isFinite(x1) || !Double.isFinite(x2)) { return r; }
++    // overflow-safe form
++    return (x1 * (w1 / w)) + (x2 * (w2 / w));
+   }
+ }
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/tdigest-nan-java/src/test/java/org/apache/datasketches/tdigest/TDigestDoubleTest.java /home/user/work/runs/tdigest-nan-java-jenesis-sonnet-1/project/src/test/java/org/apache/datasketches/tdigest/TDigestDoubleTest.java
+--- /home/user/work/base/tdigest-nan-java/src/test/java/org/apache/datasketches/tdigest/TDigestDoubleTest.java	2026-11-29 18:25:02.877350747 +0000
++++ /home/user/work/runs/tdigest-nan-java-jenesis-sonnet-1/project/src/test/java/org/apache/datasketches/tdigest/TDigestDoubleTest.java	2026-11-29 19:17:37.960404691 +0000
+@@ -182,4 +182,23 @@
+     assertEquals(td.getRank((n * 3) / 4), 0.75, 0.0001);
+     assertEquals(td.getRank(n), 1);
+   }
++
++  @Test
++  public void extremeMagnitudes() {
++    final TDigestDouble td = new TDigestDouble();
++    for (int i = 0; i < 10000; i++) { td.update((i % 2 == 0) ? Double.MAX_VALUE : -Double.MAX_VALUE); }
++    assertEquals(td.getTotalWeight(), 10000);
++    assertEquals(td.getMinValue(), -Double.MAX_VALUE);
++    assertEquals(td.getMaxValue(), Double.MAX_VALUE);
++    for (final double r : new double[] {0, 0.01, 0.25, 0.5, 0.75, 0.99, 1}) {
++      final double q = td.getQuantile(r);
++      assertTrue(Double.isFinite(q), "rank " + r);
++      assertTrue((q >= -Double.MAX_VALUE) && (q <= Double.MAX_VALUE));
++      assertTrue(Double.isFinite(td.getRank(q)));
++    }
++    final TDigestDouble copy = TDigestDouble.heapify(MemorySegment.ofArray(td.toByteArray()));
++    assertEquals(copy.getTotalWeight(), 10000);
++    assertEquals(copy.getMinValue(), -Double.MAX_VALUE);
++    assertEquals(copy.getMaxValue(), Double.MAX_VALUE);
++  }
+ }

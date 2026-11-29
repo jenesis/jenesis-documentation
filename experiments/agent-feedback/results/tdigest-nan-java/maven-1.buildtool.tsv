@@ -1,0 +1,3 @@
+maven	1795978702.486	10.793	1	4357	-o -q test -Dtest=TDigest*Test,SortTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795978768.343	12.638	0	420	-o -q test -Dtest=TDigest*Test,SortTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795978787.910	32.710	0	3945	-o test

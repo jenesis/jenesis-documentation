@@ -1,0 +1,107 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/tdigest-nan-rust/datasketches/src/tdigest/sketch.rs /home/user/work/runs/tdigest-nan-rust-cargo-sonnet-1/project/datasketches/src/tdigest/sketch.rs
+--- /home/user/work/base/tdigest-nan-rust/datasketches/src/tdigest/sketch.rs	2026-11-29 18:36:38.061375609 +0000
++++ /home/user/work/runs/tdigest-nan-rust-cargo-sonnet-1/project/datasketches/src/tdigest/sketch.rs	2026-11-29 19:18:52.317466241 +0000
+@@ -1166,19 +1166,19 @@
+         }
+         let first_weight = self.centroids[0].weight();
+         if first_weight > 1. && weight < first_weight / 2. {
+-            return Some(
+-                self.min
+-                    + (((weight - 1.) / ((first_weight / 2.) - 1.))
+-                        * (self.centroids[0].mean - self.min)),
+-            );
++            return Some(lerp(
++                self.min,
++                self.centroids[0].mean,
++                (weight - 1.) / ((first_weight / 2.) - 1.),
++            ));
+         }
+         let last_weight = self.centroids[num_centroids - 1].weight();
+         if last_weight > 1. && (centroids_weight - weight <= last_weight / 2.) {
+-            return Some(
+-                self.max
+-                    + (((centroids_weight - weight - 1.) / ((last_weight / 2.) - 1.))
+-                        * (self.max - self.centroids[num_centroids - 1].mean)),
+-            );
++            return Some(lerp(
++                self.max,
++                self.centroids[num_centroids - 1].mean,
++                (centroids_weight - weight - 1.) / ((last_weight / 2.) - 1.),
++            ));
+         }
+ 
+         // interpolate between extremes
+@@ -1286,8 +1286,13 @@
+             delta.mul_add(ratio_other, self_mean)
+         } else {
+             let ratio_self = self_weight / total_weight;
+-            self_mean.mul_add(ratio_self, other_mean * ratio_other)
++            self_mean * ratio_self + other_mean * ratio_other
+         };
++        // rounding of the ratios must never push the mean outside of its operands
++        let self_mean_clamped = self
++            .mean
++            .clamp(self_mean.min(other_mean), self_mean.max(other_mean));
++        self.mean = self_mean_clamped;
+ 
+         debug_assert!(
+             self.mean.is_finite(),
+@@ -1347,6 +1352,24 @@
+     }
+ }
+ 
+-const fn weighted_average(x1: f64, w1: f64, x2: f64, w2: f64) -> f64 {
+-    (x1 * w1 + x2 * w2) / (w1 + w2)
++fn weighted_average(x1: f64, w1: f64, x2: f64, w2: f64) -> f64 {
++    let direct = (x1 * w1 + x2 * w2) / (w1 + w2);
++    if direct.is_finite() {
++        return direct;
++    }
++    // intermediate overflow: normalize the weights first
++    let total = w1 + w2;
++    let r = (x1 * (w1 / total) + x2 * (w2 / total)).clamp(x1.min(x2), x1.max(x2));
++    if r.is_finite() { r } else { x1 / 2. + x2 / 2. }
++}
++
++/// Computes `from + t * (to - from)` without overflowing when `to - from` is not finite.
++fn lerp(from: f64, to: f64, t: f64) -> f64 {
++    let diff = to - from;
++    let r = if diff.is_finite() {
++        from + t * diff
++    } else {
++        from * (1. - t) + to * t
++    };
++    r.clamp(from.min(to), from.max(to))
+ }
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/tdigest-nan-rust/datasketches/tests/tdigest_test/sketch.rs /home/user/work/runs/tdigest-nan-rust-cargo-sonnet-1/project/datasketches/tests/tdigest_test/sketch.rs
+--- /home/user/work/base/tdigest-nan-rust/datasketches/tests/tdigest_test/sketch.rs	2026-11-29 18:36:38.069375609 +0000
++++ /home/user/work/runs/tdigest-nan-rust-cargo-sonnet-1/project/datasketches/tests/tdigest_test/sketch.rs	2026-11-29 19:18:52.397466244 +0000
+@@ -237,3 +237,28 @@
+     }
+     assert_eq!(tdigest.quantile(0.9), Some(1.0));
+ }
++
++#[test]
++fn test_extreme_magnitude_values() {
++    let mut td = TDigestMut::default();
++    for _ in 0..5000 {
++        td.update(f64::MAX);
++        td.update(-f64::MAX);
++    }
++    assert_eq!(td.total_weight(), 10_000);
++    assert_eq!(td.min_value(), Some(-f64::MAX));
++    assert_eq!(td.max_value(), Some(f64::MAX));
++    for r in [0.0, 0.1, 0.25, 0.5, 0.75, 0.9, 1.0] {
++        let q = td.quantile(r).unwrap();
++        assert!(
++            q.is_finite() && (-f64::MAX..=f64::MAX).contains(&q),
++            "{r}: {q}"
++        );
++    }
++    let bytes = td.serialize();
++    let mut copy = TDigestMut::deserialize(&bytes, false).unwrap();
++    assert_eq!(copy.total_weight(), 10_000);
++    assert_eq!(copy.min_value(), Some(-f64::MAX));
++    assert_eq!(copy.max_value(), Some(f64::MAX));
++    assert!(copy.quantile(0.5).unwrap().is_finite());
++}

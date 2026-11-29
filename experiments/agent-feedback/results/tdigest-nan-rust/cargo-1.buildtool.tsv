@@ -1,0 +1,9 @@
+cargo	1795978995.052	0.087	101	152	test -p datasketches --test tdigest_test
+cargo	1795978996.760	7.822	101	2960	test -p datasketches --all-features --test tdigest_test
+cargo	1795979035.873	1.381	101	2160	test -p datasketches --all-features --test tdigest_test
+cargo	1795979048.181	1.219	0	823	test -p datasketches --all-features --test tdigest_test
+cargo	1795979062.278	9.851	0	33966	test -p datasketches --all-features
+cargo	1795979072.156	0.076	101	119	test -p xtask
+cargo	1795979072.257	6.869	0	745	clippy -p datasketches --all-features --all-targets
+cargo	1795979082.003	24.851	0	37050	test --workspace --all-features
+cargo	1795979106.877	5.926	0	34051	test --workspace --all-features

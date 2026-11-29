@@ -50,6 +50,23 @@ own instructions for agents are removed in preparation, as they would advise one
 When the agent stops, the harness copies its tree without build output, lays the hidden tests over it and runs
 them with Maven - in both arms, so the verdict never depends on the tool the agent had.
 
+## Cross-language pairs
+
+A pair is one defect that a library's Java and Rust implementations both fixed, each with a test: the tasks
+`<pair>-java` and `<pair>-rust` carry the same `issue.md`. A Rust task says `LANGUAGE=rust` in its `task.env`, and its
+`TESTS` are the arguments of `cargo test` that select the crate and the test target the verdict is taken on.
+
+- **cargo arm:** `cargo` is on the path through the same timing wrapper, `lib/agents-cargo.md` is the project's
+  `AGENTS.md`, and the home holds every crate the workspace locks, so cargo is told to stay offline. `prepare.sh`
+  downloads the crates, installs the toolchain a `rust-toolchain.toml` pins, compiles the verdict's test target once
+  and checks the task as for Maven; what it compiled is not kept, so a run starts without a build, as in the Java arms.
+- **The prompt** names the language and asks for every test of every crate (instead of module) the change reaches.
+- `pairs.sh <attempt>...` runs every pair in every arm and model, one replicate after the other, skipping runs that
+  have a record. `AGENT=none run.sh <task> <arm> 1` judges the prepared project without an agent, and with
+  `REFERENCE=1` the project with the reference fix, which checks an arm before any agent is spent.
+
+`results/pairs.md` describes the pairs and what came of them.
+
 ## What a record holds
 
 `results/<task>/<arm>-<attempt>.json`, beside the agent's change as a patch and the log of its build tool calls:

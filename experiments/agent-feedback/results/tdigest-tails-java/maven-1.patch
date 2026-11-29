@@ -1,0 +1,103 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/tdigest-tails-java/src/main/java/org/apache/datasketches/tdigest/TDigestDouble.java /home/user/work/runs/tdigest-tails-java-maven-1/project/src/main/java/org/apache/datasketches/tdigest/TDigestDouble.java
+--- /home/user/work/base/tdigest-tails-java/src/main/java/org/apache/datasketches/tdigest/TDigestDouble.java	2026-11-29 18:42:03.633387252 +0000
++++ /home/user/work/runs/tdigest-tails-java-maven-1/project/src/main/java/org/apache/datasketches/tdigest/TDigestDouble.java	2026-11-29 19:10:47.825046367 +0000
+@@ -192,7 +192,8 @@
+     if (value < firstMean) {
+       if ((firstMean - minValue_) > 0) {
+         if (value == minValue_) { return 0.5 / centroidsWeight_; }
+-        return (1.0 + (((value - minValue_) / (firstMean - minValue_)) * ((centroidWeights_[0] / 2.0) - 1.0)));
++        return (1.0 + (((value - minValue_) / (firstMean - minValue_)) * ((centroidWeights_[0] / 2.0) - 1.0)))
++            / centroidsWeight_;
+       }
+       return 0; // should never happen
+     }
+@@ -255,7 +256,7 @@
+     }
+     final double lastWeight = centroidWeights_[numCentroids_ - 1];
+     if ((lastWeight > 1) && ((centroidsWeight_ - weight) <= (lastWeight / 2.0))) {
+-      return maxValue_ + (((centroidsWeight_ - weight - 1.0) / ((lastWeight / 2.0) - 1.0))
++      return maxValue_ - (((centroidsWeight_ - weight - 1.0) / ((lastWeight / 2.0) - 1.0))
+           * (maxValue_ - centroidMeans_[numCentroids_ - 1]));
+     }
+ 
+@@ -277,7 +278,8 @@
+         }
+         final double w1 = weight - weightSoFar - leftWeight;
+         final double w2 = (weightSoFar + dw) - weight - rightWeight;
+-        return weightedAverage(centroidMeans_[i], w1, centroidMeans_[i + 1], w2);
++        // the nearer centroid gets the larger share: w2 is the distance to the right one
++        return weightedAverage(centroidMeans_[i], w2, centroidMeans_[i + 1], w1);
+       }
+       weightSoFar += dw;
+     }
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/tdigest-tails-java/src/test/java/org/apache/datasketches/tdigest/TDigestDoubleTest.java /home/user/work/runs/tdigest-tails-java-maven-1/project/src/test/java/org/apache/datasketches/tdigest/TDigestDoubleTest.java
+--- /home/user/work/base/tdigest-tails-java/src/test/java/org/apache/datasketches/tdigest/TDigestDoubleTest.java	2026-11-29 18:42:03.645387253 +0000
++++ /home/user/work/runs/tdigest-tails-java-maven-1/project/src/test/java/org/apache/datasketches/tdigest/TDigestDoubleTest.java	2026-11-29 19:11:01.637204437 +0000
+@@ -186,6 +186,67 @@
+     assertEquals(td2.getMaxValue(), Double.MAX_VALUE);
+   }
+ 
++  // builds a digest from a serialized image with the given min, max and centroids
++  private static TDigestDouble fromCentroids(final double min, final double max,
++      final double[] means, final long[] weights) {
++    final TDigestDouble td = new TDigestDouble((short) 100);
++    for (int i = 0; i < means.length; i++) { td.update(means[i]); }
++    final byte[] bytes = td.toByteArray();
++    final MemorySegment seg = MemorySegment.ofArray(bytes);
++    seg.set(ValueLayout.JAVA_DOUBLE_UNALIGNED, 16, min);
++    seg.set(ValueLayout.JAVA_DOUBLE_UNALIGNED, 24, max);
++    for (int i = 0; i < means.length; i++) {
++      seg.set(ValueLayout.JAVA_DOUBLE_UNALIGNED, 32 + (16 * i), means[i]);
++      seg.set(ValueLayout.JAVA_LONG_UNALIGNED, 40 + (16 * i), weights[i]);
++    }
++    return TDigestDouble.heapify(seg);
++  }
++
++  @Test
++  public void heavyOuterCentroidsRankTails() {
++    final TDigestDouble td = fromCentroids(0, 100, new double[] {10, 50, 90}, new long[] {10, 10, 10});
++    assertEquals(td.getTotalWeight(), 30);
++    assertEquals(td.getRank(5), 0.1, 1e-12);
++    assertEquals(td.getRank(95), 0.9, 1e-12);
++    for (double v = 0; v <= 100; v += 0.5) {
++      final double r = td.getRank(v);
++      assertTrue((r >= 0) && (r <= 1), "rank " + r + " of " + v);
++      assertEquals(r, 1 - td.getRank(100 - v), 1e-12);
++    }
++  }
++
++  @Test
++  public void heavyOuterCentroidsQuantileTails() {
++    final TDigestDouble td = fromCentroids(0, 100, new double[] {10, 50, 90}, new long[] {10, 10, 10});
++    assertEquals(td.getQuantile(0.1), 5, 1e-12);
++    assertEquals(td.getQuantile(0.9), 95, 1e-12);
++    for (int i = 0; i <= 1000; i++) {
++      final double q = td.getQuantile(i / 1000.0);
++      assertTrue((q >= 0) && (q <= 100), "quantile " + q + " at " + (i / 1000.0));
++    }
++  }
++
++  @Test
++  public void quantileInterpolatesTowardsNearerCentroid() {
++    final TDigestDouble td = fromCentroids(-1, 21, new double[] {0, 10, 20}, new long[] {4, 4, 4});
++    assertEquals(td.getQuantile(2.0 / 12), 0, 1e-12);
++    assertEquals(td.getQuantile(3.0 / 12), 2.5, 1e-12);
++    assertEquals(td.getQuantile(5.0 / 12), 7.5, 1e-12);
++    assertEquals(td.getQuantile(6.0 / 12), 10, 1e-12);
++  }
++
++  @Test
++  public void quantileIsMonotonic() {
++    final TDigestDouble td = new TDigestDouble((short) 100);
++    for (int i = 0; i < 10000; i++) { td.update(i); }
++    double prev = td.getQuantile(0);
++    for (int i = 1; i <= 1000; i++) {
++      final double q = td.getQuantile(i / 1000.0);
++      assertTrue(q >= prev, "quantile " + q + " at " + (i / 1000.0) + " < " + prev);
++      prev = q;
++    }
++  }
++
+   // serialized layout: preamble 16 bytes, min 8 bytes, max 8 bytes,
+   // then (mean 8 bytes, weight 8 bytes) per centroid
+   private static byte[] serializeNonEmpty() {

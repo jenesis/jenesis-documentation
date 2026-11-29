@@ -1,0 +1,110 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/tdigest-tails-java/build.jenesis/process-test.properties /home/user/work/runs/tdigest-tails-java-jenesis-sonnet-1/project/build.jenesis/process-test.properties
+--- /home/user/work/base/tdigest-tails-java/build.jenesis/process-test.properties	1970-01-01 00:00:00.000000000 +0000
++++ /home/user/work/runs/tdigest-tails-java-jenesis-sonnet-1/project/build.jenesis/process-test.properties	2026-11-29 18:42:53.967114524 +0000
+@@ -0,0 +1,5 @@
++-ea
++-Xmx4g=
++-Duser.language=en
++-Duser.country=US
++-Dfile.encoding=UTF-8
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/tdigest-tails-java/jenesis.properties /home/user/work/runs/tdigest-tails-java-jenesis-sonnet-1/project/jenesis.properties
+--- /home/user/work/base/tdigest-tails-java/jenesis.properties	1970-01-01 00:00:00.000000000 +0000
++++ /home/user/work/runs/tdigest-tails-java-jenesis-sonnet-1/project/jenesis.properties	2026-11-29 18:34:01.921386060 +0000
+@@ -0,0 +1,3 @@
++# The test groups surefire leaves out by the pom (<excludedGroups>${testng.all_groups}</excludedGroups>): those that
++# generate or read the files of the cross-language serialization checks, which the profiles of the pom run on their own.
++jenesis.test.tag=-generate_java_files+-check_java_files+-check_cpp_files+-check_go_files+-check_rust_files+-check_cpp_historical_files
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/tdigest-tails-java/src/main/java/org/apache/datasketches/tdigest/TDigestDouble.java /home/user/work/runs/tdigest-tails-java-jenesis-sonnet-1/project/src/main/java/org/apache/datasketches/tdigest/TDigestDouble.java
+--- /home/user/work/base/tdigest-tails-java/src/main/java/org/apache/datasketches/tdigest/TDigestDouble.java	2026-11-29 18:42:03.633387252 +0000
++++ /home/user/work/runs/tdigest-tails-java-jenesis-sonnet-1/project/src/main/java/org/apache/datasketches/tdigest/TDigestDouble.java	2026-11-29 19:25:36.748665755 +0000
+@@ -192,7 +192,8 @@
+     if (value < firstMean) {
+       if ((firstMean - minValue_) > 0) {
+         if (value == minValue_) { return 0.5 / centroidsWeight_; }
+-        return (1.0 + (((value - minValue_) / (firstMean - minValue_)) * ((centroidWeights_[0] / 2.0) - 1.0)));
++        return (1.0 + (((value - minValue_) / (firstMean - minValue_)) * ((centroidWeights_[0] / 2.0) - 1.0)))
++            / centroidsWeight_;
+       }
+       return 0; // should never happen
+     }
+@@ -255,7 +256,7 @@
+     }
+     final double lastWeight = centroidWeights_[numCentroids_ - 1];
+     if ((lastWeight > 1) && ((centroidsWeight_ - weight) <= (lastWeight / 2.0))) {
+-      return maxValue_ + (((centroidsWeight_ - weight - 1.0) / ((lastWeight / 2.0) - 1.0))
++      return maxValue_ - (((centroidsWeight_ - weight - 1.0) / ((lastWeight / 2.0) - 1.0))
+           * (maxValue_ - centroidMeans_[numCentroids_ - 1]));
+     }
+ 
+@@ -277,13 +278,13 @@
+         }
+         final double w1 = weight - weightSoFar - leftWeight;
+         final double w2 = (weightSoFar + dw) - weight - rightWeight;
+-        return weightedAverage(centroidMeans_[i], w1, centroidMeans_[i + 1], w2);
++        return weightedAverage(centroidMeans_[i], w2, centroidMeans_[i + 1], w1);
+       }
+       weightSoFar += dw;
+     }
+-    final double w1 = weight - centroidsWeight_ - (centroidWeights_[numCentroids_ - 1] / 2.0);
++    final double w1 = weight - (centroidsWeight_ - (centroidWeights_[numCentroids_ - 1] / 2.0));
+     final double w2 = (centroidWeights_[numCentroids_ - 1] / 2.0) - w1;
+-    return weightedAverage(centroidMeans_[numCentroids_ - 1], w1, maxValue_, w2);
++    return weightedAverage(centroidMeans_[numCentroids_ - 1], w2, maxValue_, w1);
+   }
+ 
+   /**
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/tdigest-tails-java/src/test/java/org/apache/datasketches/tdigest/TDigestDoubleTest.java /home/user/work/runs/tdigest-tails-java-jenesis-sonnet-1/project/src/test/java/org/apache/datasketches/tdigest/TDigestDoubleTest.java
+--- /home/user/work/base/tdigest-tails-java/src/test/java/org/apache/datasketches/tdigest/TDigestDoubleTest.java	2026-11-29 18:42:03.645387253 +0000
++++ /home/user/work/runs/tdigest-tails-java-jenesis-sonnet-1/project/src/test/java/org/apache/datasketches/tdigest/TDigestDoubleTest.java	2026-11-29 19:25:49.385232836 +0000
+@@ -235,4 +235,51 @@
+   }
+ 
+ 
++  private static TDigestDouble weighted(final double min, final double max, final double[] means, final long[] weights) {
++    final TDigestDouble src = new TDigestDouble((short) 100);
++    for (int i = 0; i < 1000; i++) { src.update(i); }
++    final byte[] head = src.toByteArray();
++    final MemorySegment seg = MemorySegment.ofArray(new byte[32 + (16 * means.length)]);
++    MemorySegment.copy(MemorySegment.ofArray(head), 0, seg, 0, 8);
++    seg.set(ValueLayout.JAVA_INT_UNALIGNED, 8, means.length);
++    seg.set(ValueLayout.JAVA_INT_UNALIGNED, 12, 0);
++    seg.set(ValueLayout.JAVA_DOUBLE_UNALIGNED, 16, min);
++    seg.set(ValueLayout.JAVA_DOUBLE_UNALIGNED, 24, max);
++    for (int i = 0; i < means.length; i++) {
++      seg.set(ValueLayout.JAVA_DOUBLE_UNALIGNED, 32 + (16L * i), means[i]);
++      seg.set(ValueLayout.JAVA_LONG_UNALIGNED, 40 + (16L * i), weights[i]);
++    }
++    return TDigestDouble.heapify(seg);
++  }
++
++  @Test
++  public void heavyOuterCentroidTails() {
++    final TDigestDouble td = weighted(0, 100, new double[] {10, 50, 90}, new long[] {10, 10, 10});
++    assertEquals(td.getRank(5), 0.1, 1e-12);
++    assertEquals(td.getRank(95), 0.9, 1e-12);
++    assertEquals(td.getQuantile(0.1), 5, 1e-12);
++    assertEquals(td.getQuantile(0.9), 95, 1e-12);
++  }
++
++  @Test
++  public void quantileInterpolatesTowardsNearerCentroid() {
++    final TDigestDouble td = weighted(-1, 21, new double[] {0, 10, 20}, new long[] {4, 4, 4});
++    assertEquals(td.getQuantile(2.0 / 12), 0, 1e-12);
++    assertEquals(td.getQuantile(3.0 / 12), 2.5, 1e-12);
++    assertEquals(td.getQuantile(5.0 / 12), 7.5, 1e-12);
++    assertEquals(td.getQuantile(6.0 / 12), 10, 1e-12);
++  }
++
++  @Test
++  public void quantileNeverDecreases() {
++    final TDigestDouble td = new TDigestDouble((short) 100);
++    for (int i = 0; i < 10000; i++) { td.update(i); }
++    double prev = td.getQuantile(0);
++    for (int i = 1; i <= 1000; i++) {
++      final double q = td.getQuantile(i / 1000.0);
++      assertTrue(q >= prev);
++      prev = q;
++    }
++  }
++
+ }

@@ -1,0 +1,5 @@
+cargo	1795979931.925	0.490	0	5310	fmt
+cargo	1795979932.441	7.694	0	3751	test
+cargo	1795979942.080	15.103	0	5928	test --workspace
+cargo	1795979959.004	0.140	0	764	test --workspace --all-targets
+cargo	1795979962.290	11.281	0	34160	test --workspace --all-features

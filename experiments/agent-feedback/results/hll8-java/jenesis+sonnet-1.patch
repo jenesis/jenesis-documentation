@@ -1,0 +1,77 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/hll8-java/build.jenesis/process-test.properties /home/user/work/runs/hll8-java-jenesis-sonnet-1/project/build.jenesis/process-test.properties
+--- /home/user/work/base/hll8-java/build.jenesis/process-test.properties	1970-01-01 00:00:00.000000000 +0000
++++ /home/user/work/runs/hll8-java-jenesis-sonnet-1/project/build.jenesis/process-test.properties	2026-11-29 18:42:53.967114524 +0000
+@@ -0,0 +1,5 @@
++-ea
++-Xmx4g=
++-Duser.language=en
++-Duser.country=US
++-Dfile.encoding=UTF-8
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/hll8-java/jenesis.properties /home/user/work/runs/hll8-java-jenesis-sonnet-1/project/jenesis.properties
+--- /home/user/work/base/hll8-java/jenesis.properties	1970-01-01 00:00:00.000000000 +0000
++++ /home/user/work/runs/hll8-java-jenesis-sonnet-1/project/jenesis.properties	2026-11-29 18:33:30.727392176 +0000
+@@ -0,0 +1,3 @@
++# The test groups surefire leaves out by the pom (<excludedGroups>${testng.all_groups}</excludedGroups>): those that
++# generate or read the files of the cross-language serialization checks, which the profiles of the pom run on their own.
++jenesis.test.tag=-generate_java_files+-check_java_files+-check_cpp_files+-check_go_files+-check_rust_files+-check_CL_binary_files+-check_cpp_historical_files
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/hll8-java/src/main/java/org/apache/datasketches/hll/HllUtil.java /home/user/work/runs/hll8-java-jenesis-sonnet-1/project/src/main/java/org/apache/datasketches/hll/HllUtil.java
+--- /home/user/work/base/hll8-java/src/main/java/org/apache/datasketches/hll/HllUtil.java	2026-11-29 18:39:48.173438333 +0000
++++ /home/user/work/runs/hll8-java-jenesis-sonnet-1/project/src/main/java/org/apache/datasketches/hll/HllUtil.java	2026-11-29 19:21:47.686451182 +0000
+@@ -22,6 +22,7 @@
+ import static org.apache.datasketches.common.Util.checkBounds;
+ import static org.apache.datasketches.hll.PreambleUtil.HASH_SET_INT_ARR_START;
+ import static org.apache.datasketches.hll.PreambleUtil.HASH_SET_PREINTS;
++import static org.apache.datasketches.hll.PreambleUtil.HLL_BYTE_ARR_START;
+ import static org.apache.datasketches.hll.PreambleUtil.HLL_PREINTS;
+ import static org.apache.datasketches.hll.PreambleUtil.LIST_PREINTS;
+ import static org.apache.datasketches.hll.PreambleUtil.computeLgArr;
+@@ -36,6 +37,7 @@
+ import static org.apache.datasketches.hll.PreambleUtil.extractListCount;
+ import static org.apache.datasketches.hll.PreambleUtil.extractPreInts;
+ import static org.apache.datasketches.hll.PreambleUtil.extractSerVer;
++import static org.apache.datasketches.hll.PreambleUtil.extractTgtHllType;
+ 
+ import java.lang.foreign.MemorySegment;
+ 
+@@ -165,6 +167,17 @@
+       if ((auxCount < 0) || (auxCount > (1 << lgK)) || ((auxCount > 0) && (lgArr > lgK))) {
+         throw new SketchesArgumentException("Possible Corruption: aux count " + auxCount + ", lgArr " + lgArr);
+       }
++      if (extractTgtHllType(seg) == TgtHllType.HLL_8) {
++        final long slots = 1L << lgK;
++        checkBounds(0, HLL_BYTE_ARR_START + slots, seg.byteSize());
++        for (int i = 0; i < slots; i++) {
++          final int v = seg.get(java.lang.foreign.ValueLayout.JAVA_BYTE, HLL_BYTE_ARR_START + i) & 0xFF;
++          if (v > VAL_MASK_6) {
++            throw new SketchesArgumentException("Possible Corruption: HLL8 slot " + i + " value " + v
++                + " is larger than " + VAL_MASK_6);
++          }
++        }
++      }
+     }
+   }
+ 
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/hll8-java/src/test/java/org/apache/datasketches/hll/HllCorruptImageTest.java /home/user/work/runs/hll8-java-jenesis-sonnet-1/project/src/test/java/org/apache/datasketches/hll/HllCorruptImageTest.java
+--- /home/user/work/base/hll8-java/src/test/java/org/apache/datasketches/hll/HllCorruptImageTest.java	2026-11-29 18:39:48.329382414 +0000
++++ /home/user/work/runs/hll8-java-jenesis-sonnet-1/project/src/test/java/org/apache/datasketches/hll/HllCorruptImageTest.java	2026-11-29 19:22:08.435603322 +0000
+@@ -206,4 +206,20 @@
+       checkAllPaths(bytes);
+     }
+   }
++
++  @Test
++  public void checkHll8RegisterAbove63() {
++    final HllSketch sk = new HllSketch(10, TgtHllType.HLL_8);
++    for (int i = 0; i < 10_000; i++) { sk.update(i); }
++    final byte[] bytes = sk.toUpdatableByteArray();
++    bytes[bytes.length - 1] = 64;
++    expectThrows(SketchesArgumentException.class, () -> HllSketch.heapify(MemorySegment.ofArray(bytes)));
++    expectThrows(SketchesArgumentException.class,
++        () -> HllSketch.wrap(MemorySegment.ofArray(bytes).asReadOnly()));
++    expectThrows(SketchesArgumentException.class, () -> HllSketch.writableWrap(MemorySegment.ofArray(bytes)));
++    expectThrows(SketchesArgumentException.class, () -> HllUnion.heapify(MemorySegment.ofArray(bytes)));
++    expectThrows(SketchesArgumentException.class, () -> HllUnion.writableWrap(MemorySegment.ofArray(bytes)));
++    bytes[bytes.length - 1] = 63;
++    HllSketch.heapify(MemorySegment.ofArray(bytes));
++  }
+ }

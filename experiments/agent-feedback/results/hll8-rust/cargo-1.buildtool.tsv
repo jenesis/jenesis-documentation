@@ -1,0 +1,2 @@
+cargo	1795979369.297	12.491	0	1403	test -p tests-integration --test serde_tests hll8_register
+cargo	1795979384.965	24.606	0	64308	test --workspace

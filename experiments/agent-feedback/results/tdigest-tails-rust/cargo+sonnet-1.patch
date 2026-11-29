@@ -1,0 +1,93 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/tdigest-tails-rust/datasketches/src/tdigest/sketch.rs /home/user/work/runs/tdigest-tails-rust-cargo-sonnet-1/project/datasketches/src/tdigest/sketch.rs
+--- /home/user/work/base/tdigest-tails-rust/datasketches/src/tdigest/sketch.rs	2026-11-29 18:37:23.745377243 +0000
++++ /home/user/work/runs/tdigest-tails-rust-cargo-sonnet-1/project/datasketches/src/tdigest/sketch.rs	2026-11-29 19:27:40.214760798 +0000
+@@ -1278,8 +1278,9 @@
+                 return Some(if value == self.min {
+                     0.5 / centroids_weight
+                 } else {
+-                    1. + (((value - self.min) / (first_mean - self.min))
+-                        * ((self.centroids[0].weight() / 2.) - 1.))
++                    (1. + (((value - self.min) / (first_mean - self.min))
++                        * ((self.centroids[0].weight() / 2.) - 1.)))
++                        / centroids_weight
+                 });
+             }
+             return Some(0.); // should never happen
+@@ -1378,7 +1379,7 @@
+         if last_weight > 1. && (centroids_weight - weight <= last_weight / 2.) {
+             return Some(
+                 self.max
+-                    + (((centroids_weight - weight - 1.) / ((last_weight / 2.) - 1.))
++                    - (((centroids_weight - weight - 1.) / ((last_weight / 2.) - 1.))
+                         * (self.max - self.centroids[num_centroids - 1].mean)),
+             );
+         }
+@@ -1405,11 +1406,13 @@
+                 }
+                 let w1 = weight - weight_so_far - left_weight;
+                 let w2 = weight_so_far + dw - weight - right_weight;
++                // w1 and w2 are distances to the left and right centroid; the
++                // nearer centroid gets the larger weight.
+                 return Some(weighted_average(
+                     self.centroids[i].mean,
+-                    w1,
+-                    self.centroids[i + 1].mean,
+                     w2,
++                    self.centroids[i + 1].mean,
++                    w1,
+                 ));
+             }
+             weight_so_far += dw;
+@@ -1613,3 +1616,52 @@
+         (x2 - x1).mul_add(ratio, x1)
+     }
+ }
++
++#[cfg(test)]
++mod heavy_centroid_tests {
++    use super::*;
++
++    fn digest(min: f64, max: f64, cs: &[(f64, u64)]) -> TDigestMut {
++        let centroids: Vec<Centroid> = cs
++            .iter()
++            .map(|&(mean, w)| Centroid {
++                mean,
++                weight: NonZeroU64::new(w).unwrap(),
++            })
++            .collect();
++        let total = cs.iter().map(|c| c.1).sum();
++        TDigestMut::make(100, false, min, max, TDigestBuffer::new(centroids, 0), total)
++    }
++
++    #[test]
++    fn tails_mirror() {
++        let mut d = digest(0., 100., &[(10., 10), (50., 10), (90., 10)]);
++        assert!((d.rank(5.).unwrap() - 0.1).abs() < 1e-12);
++        assert!((d.rank(95.).unwrap() - 0.9).abs() < 1e-12);
++        assert!((d.quantile(0.1).unwrap() - 5.).abs() < 1e-12);
++        assert!((d.quantile(0.9).unwrap() - 95.).abs() < 1e-12);
++    }
++
++    #[test]
++    fn interpolation_towards_nearer_centroid() {
++        let mut d = digest(-1., 21., &[(0., 4), (10., 4), (20., 4)]);
++        for (r, q) in [(2., 0.), (3., 2.5), (5., 7.5), (6., 10.)] {
++            let got = d.quantile(r / 12.).unwrap();
++            assert!((got - q).abs() < 1e-9, "{r}: {got} != {q}");
++        }
++    }
++
++    #[test]
++    fn quantile_monotonic() {
++        let mut d = TDigestMut::new(100).unwrap();
++        for i in 0..10000 {
++            d.update(i as f64);
++        }
++        let mut prev = f64::NEG_INFINITY;
++        for i in 0..=1000 {
++            let q = d.quantile(i as f64 / 1000.).unwrap();
++            assert!(q >= prev, "{i}: {q} < {prev}");
++            prev = q;
++        }
++    }
++}

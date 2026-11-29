@@ -1,0 +1,52 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/hll8-rust/datasketches/src/hll/array8.rs /home/user/work/runs/hll8-rust-cargo-1/project/datasketches/src/hll/array8.rs
+--- /home/user/work/base/hll8-rust/datasketches/src/hll/array8.rs	2026-11-29 18:36:54.781376207 +0000
++++ /home/user/work/runs/hll8-rust-cargo-1/project/datasketches/src/hll/array8.rs	2026-11-29 19:09:17.077445669 +0000
+@@ -274,6 +274,11 @@
+         cursor
+             .read_exact(&mut data)
+             .map_err(insufficient_data("data"))?;
++        if let Some((slot, &value)) = data.iter().enumerate().find(|&(_, &v)| v > 63) {
++            return Err(Error::deserial(format!(
++                "HLL8 slot {slot} has register value {value}, which exceeds the maximum of 63"
++            )));
++        }
+ 
+         let estimator = Estimator::from_serialized(hip_accum, kxq0, kxq1, ooo);
+ 
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/hll8-rust/tests-integration/tests/serde_tests/hll.rs /home/user/work/runs/hll8-rust-cargo-1/project/tests-integration/tests/serde_tests/hll.rs
+--- /home/user/work/base/hll8-rust/tests-integration/tests/serde_tests/hll.rs	2026-11-29 18:36:54.793376207 +0000
++++ /home/user/work/runs/hll8-rust-cargo-1/project/tests-integration/tests/serde_tests/hll.rs	2026-11-29 19:09:29.273886444 +0000
+@@ -375,6 +375,33 @@
+ }
+ 
+ #[test]
++fn hll8_register_above_63_is_rejected() {
++    let mut sketch = HllSketch::new(10, HllType::Hll8).unwrap();
++    for i in 0..10_000u64 {
++        sketch.update(i);
++    }
++    let valid = sketch.serialize();
++    // Valid image still reads, including into a union.
++    let restored = HllSketch::deserialize(&valid).unwrap();
++    let mut union = HllUnion::new(10).unwrap();
++    union.update(&restored);
++
++    for bad_value in [64u8, 255] {
++        let mut bytes = valid.clone();
++        *bytes.last_mut().unwrap() = bad_value;
++        let err = HllSketch::deserialize(&bytes).unwrap_err();
++        assert_eq!(err.kind(), datasketches::error::ErrorKind::InvalidData);
++        assert!(err.message().contains("HLL8 slot 1023"), "{err}");
++        assert!(err.message().contains(&bad_value.to_string()), "{err}");
++    }
++
++    // 63 is the largest valid rank.
++    let mut bytes = valid.clone();
++    *bytes.last_mut().unwrap() = 63;
++    HllSketch::deserialize(&bytes).unwrap();
++}
++
++#[test]
+ fn coupon_mode_sizes_are_validated_before_allocating() {
+     let mut list = HllSketch::new(12, HllType::Hll8).unwrap();
+     list.update(1_u64);

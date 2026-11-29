@@ -1,0 +1,200 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/tdigest-nan-java/src/main/java/org/apache/datasketches/tdigest/TDigestDouble.java /home/user/work/runs/tdigest-nan-java-maven-haiku-1/project/src/main/java/org/apache/datasketches/tdigest/TDigestDouble.java
+--- /home/user/work/base/tdigest-nan-java/src/main/java/org/apache/datasketches/tdigest/TDigestDouble.java	2026-11-29 18:25:02.869350747 +0000
++++ /home/user/work/runs/tdigest-nan-java-maven-haiku-1/project/src/main/java/org/apache/datasketches/tdigest/TDigestDouble.java	2026-11-29 19:32:22.813495227 +0000
+@@ -191,7 +191,7 @@
+     if (value < firstMean) {
+       if ((firstMean - minValue_) > 0) {
+         if (value == minValue_) { return 0.5 / centroidsWeight_; }
+-        return (1.0 + (((value - minValue_) / (firstMean - minValue_)) * ((centroidWeights_[0] / 2.0) - 1.0)));
++        return (1.0 + (diffRatio(value, minValue_, firstMean, minValue_) * ((centroidWeights_[0] / 2.0) - 1.0)));
+       }
+       return 0; // should never happen
+     }
+@@ -201,7 +201,7 @@
+     if (value > lastMean) {
+       if ((maxValue_ - lastMean) > 0) {
+         if (value == maxValue_) { return 1.0 - (0.5 / centroidsWeight_); }
+-        return 1.0 - ((1.0 + (((maxValue_ - value) / (maxValue_ - lastMean))
++        return 1.0 - ((1.0 + (diffRatio(maxValue_, value, maxValue_, lastMean)
+             * ((centroidWeights_[numCentroids_ - 1] / 2.0) - 1.0))) / centroidsWeight_);
+       }
+       return 1; // should never happen
+@@ -224,8 +224,8 @@
+     weightDelta -= centroidWeights_[lower] / 2.0;
+     weightDelta += centroidWeights_[upper] / 2.0;
+     if ((centroidMeans_[upper] - centroidMeans_[lower]) > 0) {
+-      return (weightBelow + ((weightDelta * (value - centroidMeans_[lower]))
+-          / (centroidMeans_[upper] - centroidMeans_[lower]))) / centroidsWeight_;
++      return (weightBelow + scaledFraction(weightDelta, value, centroidMeans_[lower],
++          centroidMeans_[upper])) / centroidsWeight_;
+     }
+     return (weightBelow + (weightDelta / 2.0)) / centroidsWeight_;
+   }
+@@ -250,12 +250,12 @@
+     if (weight > (centroidsWeight_ - 1.0)) { return maxValue_; }
+     final double firstWeight = centroidWeights_[0];
+     if ((firstWeight > 1) && (weight < (firstWeight / 2.0))) {
+-      return minValue_ + (((weight - 1.0) / ((firstWeight / 2.0) - 1.0)) * (centroidMeans_[0] - minValue_));
++      return offset(minValue_, (weight - 1.0) / ((firstWeight / 2.0) - 1.0), centroidMeans_[0], minValue_);
+     }
+     final double lastWeight = centroidWeights_[numCentroids_ - 1];
+     if ((lastWeight > 1) && ((centroidsWeight_ - weight) <= (lastWeight / 2.0))) {
+-      return maxValue_ + (((centroidsWeight_ - weight - 1.0) / ((lastWeight / 2.0) - 1.0))
+-          * (maxValue_ - centroidMeans_[numCentroids_ - 1]));
++      return offset(maxValue_, (centroidsWeight_ - weight - 1.0) / ((lastWeight / 2.0) - 1.0),
++          maxValue_, centroidMeans_[numCentroids_ - 1]);
+     }
+ 
+     // interpolate between extremes
+@@ -593,9 +593,10 @@
+         addThis = proposedWeight <= (centroidsWeight_ * Math.min(ScaleFunction.max(q0, normalizer), ScaleFunction.max(q2, normalizer)));
+       }
+       if (addThis) { // merge into existing centroid
++        final long oldWeight = centroidWeights_[numCentroids_ - 1];
+         centroidWeights_[numCentroids_ - 1] += weights[current];
+-        centroidMeans_[numCentroids_ - 1] += ((values[current] - centroidMeans_[numCentroids_ - 1])
+-            * weights[current]) / centroidWeights_[numCentroids_ - 1];
++        centroidMeans_[numCentroids_ - 1] = updatedMean(centroidMeans_[numCentroids_ - 1], oldWeight,
++            values[current], weights[current], centroidWeights_[numCentroids_ - 1]);
+       } else { // copy to a new centroid
+         weightSoFar += centroidWeights_[numCentroids_ - 1];
+         centroidMeans_[numCentroids_] = values[current];
+@@ -642,6 +643,54 @@
+   }
+ 
+   private static double weightedAverage(final double x1, final double w1, final double x2, final double w2) {
+-    return ((x1 * w1) + (x2 * w2)) / (w1 + w2);
++    final double avg = ((x1 * w1) + (x2 * w2)) / (w1 + w2);
++    if (Double.isFinite(avg)) { return avg; }
++    // the products overflowed for large magnitudes; the weights are scaled first instead
++    final double sum = w1 + w2;
++    return (x1 * (w1 / sum)) + (x2 * (w2 / sum));
++  }
++
++  /*
++   * Returns (p - q) / (r - s), where |p - q| <= |r - s|. The differences can overflow to infinity
++   * when the operands are of large magnitude and opposite sign, so in that case all operands are halved first.
++   */
++  private static double diffRatio(final double p, final double q, final double r, final double s) {
++    final double num = p - q;
++    final double den = r - s;
++    if (Double.isFinite(num) && Double.isFinite(den)) { return num / den; }
++    return ((p / 2.0) - (q / 2.0)) / ((r / 2.0) - (s / 2.0));
++  }
++
++  /*
++   * Returns (w * (x - a)) / (b - a) for a <= x <= b, falling back to an overflow-safe form when needed.
++   */
++  private static double scaledFraction(final double w, final double x, final double a, final double b) {
++    final double num = w * (x - a);
++    final double den = b - a;
++    if (Double.isFinite(num) && Double.isFinite(den)) { return num / den; }
++    return w * diffRatio(x, a, b, a);
++  }
++
++  /*
++   * Returns base + t * (a - b) for t in [0, 1] where the result lies within the range of values
++   * involved. Avoids overflow of a - b for large magnitudes of opposite sign.
++   */
++  private static double offset(final double base, final double t, final double a, final double b) {
++    final double diff = a - b;
++    if (Double.isFinite(diff)) { return base + (t * diff); }
++    return 2.0 * ((base / 2.0) + (t * ((a / 2.0) - (b / 2.0))));
++  }
++
++  /*
++   * Returns the mean of a centroid after adding a value with the given weight:
++   * mean + (value - mean) * weight / newWeight, where newWeight = oldWeight + weight.
++   * The difference value - mean can overflow for large magnitudes of opposite sign,
++   * in which case the convex combination of the two is computed instead.
++   */
++  private static double updatedMean(final double mean, final long oldWeight, final double value,
++      final long weight, final long newWeight) {
++    final double updated = mean + (((value - mean) * weight) / newWeight);
++    if (Double.isFinite(updated)) { return updated; }
++    return (mean * ((double) oldWeight / newWeight)) + (value * ((double) weight / newWeight));
+   }
+ }
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/tdigest-nan-java/src/test/java/org/apache/datasketches/tdigest/TDigestDoubleTest.java /home/user/work/runs/tdigest-nan-java-maven-haiku-1/project/src/test/java/org/apache/datasketches/tdigest/TDigestDoubleTest.java
+--- /home/user/work/base/tdigest-nan-java/src/test/java/org/apache/datasketches/tdigest/TDigestDoubleTest.java	2026-11-29 18:25:02.877350747 +0000
++++ /home/user/work/runs/tdigest-nan-java-maven-haiku-1/project/src/test/java/org/apache/datasketches/tdigest/TDigestDoubleTest.java	2026-11-29 19:33:12.593497007 +0000
+@@ -26,6 +26,7 @@
+ import static org.testng.Assert.assertTrue;
+ 
+ import java.lang.foreign.MemorySegment;
++import java.util.Random;
+ 
+ import org.apache.datasketches.common.SketchesStateException;
+ import org.apache.datasketches.common.TestUtil;
+@@ -125,6 +126,71 @@
+   }
+ 
+   @Test
++  public void extremeMagnitudesStayFinite() {
++    final double max = Double.MAX_VALUE;
++    final TDigestDouble td = new TDigestDouble();
++    final int n = 10000;
++    for (int i = 0; i < n; i++) {
++      td.update((i % 2 == 0) ? max : -max);
++    }
++    assertEquals(td.getTotalWeight(), n);
++    assertEquals(td.getMinValue(), -max);
++    assertEquals(td.getMaxValue(), max);
++    for (final double rank : new double[] {0, 0.25, 0.5, 0.75, 1}) {
++      final double q = td.getQuantile(rank);
++      assertTrue(Double.isFinite(q), "quantile(" + rank + ") = " + q);
++      assertTrue((q >= -max) && (q <= max), "quantile(" + rank + ") = " + q);
++    }
++    assertTrue(Double.isFinite(td.getRank(0)));
++
++    final TDigestDouble copy = TDigestDouble.heapify(MemorySegment.ofArray(td.toByteArray()));
++    assertEquals(copy.getTotalWeight(), n);
++    assertEquals(copy.getMinValue(), -max);
++    assertEquals(copy.getMaxValue(), max);
++    assertTrue(Double.isFinite(copy.getQuantile(0.5)));
++  }
++
++  @Test
++  public void randomMixOfExtremeAndOrdinaryValuesStaysFinite() {
++    final double max = Double.MAX_VALUE;
++    final Random rnd = new Random(12345);
++    for (int trial = 0; trial < 20; trial++) {
++      final TDigestDouble td = new TDigestDouble((short) (10 + (trial * 7)));
++      double min = Double.POSITIVE_INFINITY;
++      double maxSeen = Double.NEGATIVE_INFINITY;
++      final int n = 5000;
++      for (int i = 0; i < n; i++) {
++        final double v;
++        switch (rnd.nextInt(4)) {
++          case 0: v = max * (rnd.nextBoolean() ? 1 : -1); break;
++          case 1: v = max * 0.75 * (rnd.nextBoolean() ? 1 : -1) * rnd.nextDouble(); break;
++          case 2: v = rnd.nextGaussian() * 1e300; break;
++          default: v = rnd.nextGaussian(); break;
++        }
++        td.update(v);
++        min = Math.min(min, v);
++        maxSeen = Math.max(maxSeen, v);
++      }
++      assertEquals(td.getTotalWeight(), n);
++      assertEquals(td.getMinValue(), min);
++      assertEquals(td.getMaxValue(), maxSeen);
++      for (int r = 0; r <= 100; r++) {
++        final double q = td.getQuantile(r / 100.0);
++        assertTrue(Double.isFinite(q), "trial " + trial + " quantile " + r + " = " + q);
++        assertTrue((q >= min) && (q <= maxSeen), "trial " + trial + " quantile " + r + " = " + q);
++      }
++      for (final double v : new double[] {min, -1e300, 0, 1e300, maxSeen}) {
++        final double rank = td.getRank(v);
++        assertTrue((rank >= 0) && (rank <= 1), "trial " + trial + " rank(" + v + ") = " + rank);
++      }
++      final TDigestDouble copy = TDigestDouble.heapify(MemorySegment.ofArray(td.toByteArray()));
++      assertEquals(copy.getTotalWeight(), n);
++      assertEquals(copy.getMinValue(), min);
++      assertEquals(copy.getMaxValue(), maxSeen);
++    }
++  }
++
++  @Test
+   public void serializeDeserializeEmpty() {
+     final TDigestDouble td1 = new TDigestDouble();
+     final byte[] bytes = td1.toByteArray();

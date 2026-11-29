@@ -1,0 +1,164 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/tdigest-nan-java/src/main/java/org/apache/datasketches/tdigest/TDigestDouble.java /home/user/work/runs/tdigest-nan-java-maven-1/project/src/main/java/org/apache/datasketches/tdigest/TDigestDouble.java
+--- /home/user/work/base/tdigest-nan-java/src/main/java/org/apache/datasketches/tdigest/TDigestDouble.java	2026-11-29 18:25:02.869350747 +0000
++++ /home/user/work/runs/tdigest-nan-java-maven-1/project/src/main/java/org/apache/datasketches/tdigest/TDigestDouble.java	2026-11-29 18:59:28.312604004 +0000
+@@ -191,7 +191,7 @@
+     if (value < firstMean) {
+       if ((firstMean - minValue_) > 0) {
+         if (value == minValue_) { return 0.5 / centroidsWeight_; }
+-        return (1.0 + (((value - minValue_) / (firstMean - minValue_)) * ((centroidWeights_[0] / 2.0) - 1.0)));
++        return (1.0 + (fraction(value, minValue_, firstMean) * ((centroidWeights_[0] / 2.0) - 1.0)));
+       }
+       return 0; // should never happen
+     }
+@@ -201,7 +201,7 @@
+     if (value > lastMean) {
+       if ((maxValue_ - lastMean) > 0) {
+         if (value == maxValue_) { return 1.0 - (0.5 / centroidsWeight_); }
+-        return 1.0 - ((1.0 + (((maxValue_ - value) / (maxValue_ - lastMean))
++        return 1.0 - ((1.0 + (fraction(value, maxValue_, lastMean)
+             * ((centroidWeights_[numCentroids_ - 1] / 2.0) - 1.0))) / centroidsWeight_);
+       }
+       return 1; // should never happen
+@@ -224,8 +224,8 @@
+     weightDelta -= centroidWeights_[lower] / 2.0;
+     weightDelta += centroidWeights_[upper] / 2.0;
+     if ((centroidMeans_[upper] - centroidMeans_[lower]) > 0) {
+-      return (weightBelow + ((weightDelta * (value - centroidMeans_[lower]))
+-          / (centroidMeans_[upper] - centroidMeans_[lower]))) / centroidsWeight_;
++      return (weightBelow + scaledFraction(weightDelta, value, centroidMeans_[lower], centroidMeans_[upper]))
++          / centroidsWeight_;
+     }
+     return (weightBelow + (weightDelta / 2.0)) / centroidsWeight_;
+   }
+@@ -250,12 +250,12 @@
+     if (weight > (centroidsWeight_ - 1.0)) { return maxValue_; }
+     final double firstWeight = centroidWeights_[0];
+     if ((firstWeight > 1) && (weight < (firstWeight / 2.0))) {
+-      return minValue_ + (((weight - 1.0) / ((firstWeight / 2.0) - 1.0)) * (centroidMeans_[0] - minValue_));
++      return interpolate(minValue_, centroidMeans_[0], (weight - 1.0) / ((firstWeight / 2.0) - 1.0));
+     }
+     final double lastWeight = centroidWeights_[numCentroids_ - 1];
+     if ((lastWeight > 1) && ((centroidsWeight_ - weight) <= (lastWeight / 2.0))) {
+-      return maxValue_ + (((centroidsWeight_ - weight - 1.0) / ((lastWeight / 2.0) - 1.0))
+-          * (maxValue_ - centroidMeans_[numCentroids_ - 1]));
++      return interpolate(maxValue_, centroidMeans_[numCentroids_ - 1],
++          (centroidsWeight_ - weight - 1.0) / ((lastWeight / 2.0) - 1.0));
+     }
+ 
+     // interpolate between extremes
+@@ -594,8 +594,8 @@
+       }
+       if (addThis) { // merge into existing centroid
+         centroidWeights_[numCentroids_ - 1] += weights[current];
+-        centroidMeans_[numCentroids_ - 1] += ((values[current] - centroidMeans_[numCentroids_ - 1])
+-            * weights[current]) / centroidWeights_[numCentroids_ - 1];
++        centroidMeans_[numCentroids_ - 1] = updateMean(centroidMeans_[numCentroids_ - 1], values[current],
++            weights[current], centroidWeights_[numCentroids_ - 1]);
+       } else { // copy to a new centroid
+         weightSoFar += centroidWeights_[numCentroids_ - 1];
+         centroidMeans_[numCentroids_] = values[current];
+@@ -642,6 +642,58 @@
+   }
+ 
+   private static double weightedAverage(final double x1, final double w1, final double x2, final double w2) {
+-    return ((x1 * w1) + (x2 * w2)) / (w1 + w2);
++    final double result = ((x1 * w1) + (x2 * w2)) / (w1 + w2);
++    if (Double.isFinite(result)) { return result; }
++    // intermediate overflow with values of very large magnitude
++    final double total = w1 + w2;
++    return clamp((x1 * (w1 / total)) + (x2 * (w2 / total)), x1, x2);
++  }
++
++  /*
++   * Mean of a centroid with the given mean after adding the given value with the given weight,
++   * newTotalWeight being the weight of the centroid including the added weight.
++   */
++  private static double updateMean(final double mean, final double value, final long weight,
++      final long newTotalWeight) {
++    final double result = mean + (((value - mean) * weight) / newTotalWeight);
++    if (Double.isFinite(result)) { return result; }
++    // intermediate overflow with values of very large magnitude
++    final double share = (double) weight / newTotalWeight;
++    return clamp((mean * (1.0 - share)) + (value * share), mean, value);
++  }
++
++  /*
++   * Linear interpolation from a to b, t from 0 (a) to 1 (b), safe from intermediate overflow.
++   */
++  private static double interpolate(final double a, final double b, final double t) {
++    final double result = a + (t * (b - a));
++    if (Double.isFinite(result)) { return result; }
++    return clamp((a * (1.0 - t)) + (b * t), a, b);
++  }
++
++  /*
++   * Returns (x - a) / (b - a), safe from intermediate overflow. Requires b != a.
++   */
++  private static double fraction(final double x, final double a, final double b) {
++    final double numerator = x - a;
++    final double denominator = b - a;
++    if (Double.isFinite(numerator) && Double.isFinite(denominator)) { return numerator / denominator; }
++    // halving is exact for values of large magnitude
++    return ((x / 2) - (a / 2)) / ((b / 2) - (a / 2));
++  }
++
++  /*
++   * Returns (scale * (x - a)) / (b - a), safe from intermediate overflow. Requires b != a.
++   */
++  private static double scaledFraction(final double scale, final double x, final double a, final double b) {
++    final double numerator = x - a;
++    final double denominator = b - a;
++    final double scaledNumerator = scale * numerator;
++    if (Double.isFinite(scaledNumerator) && Double.isFinite(denominator)) { return scaledNumerator / denominator; }
++    return scale * fraction(x, a, b);
++  }
++
++  private static double clamp(final double value, final double bound1, final double bound2) {
++    return Math.max(Math.min(bound1, bound2), Math.min(Math.max(bound1, bound2), value));
+   }
+ }
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/tdigest-nan-java/src/test/java/org/apache/datasketches/tdigest/TDigestDoubleTest.java /home/user/work/runs/tdigest-nan-java-maven-1/project/src/test/java/org/apache/datasketches/tdigest/TDigestDoubleTest.java
+--- /home/user/work/base/tdigest-nan-java/src/test/java/org/apache/datasketches/tdigest/TDigestDoubleTest.java	2026-11-29 18:25:02.877350747 +0000
++++ /home/user/work/runs/tdigest-nan-java-maven-1/project/src/test/java/org/apache/datasketches/tdigest/TDigestDoubleTest.java	2026-11-29 18:59:47.885564550 +0000
+@@ -182,4 +182,41 @@
+     assertEquals(td.getRank((n * 3) / 4), 0.75, 0.0001);
+     assertEquals(td.getRank(n), 1);
+   }
++
++  @Test
++  public void extremeValues() {
++    // merging involves randomized sorting, so repeat to cover different merge orders
++    for (int i = 0; i < 20; i++) { checkExtremeValues(); }
++  }
++
++  private static void checkExtremeValues() {
++    final TDigestDouble td = new TDigestDouble();
++    final int n = 10000;
++    for (int i = 0; i < n; i++) { td.update((i % 2) == 0 ? Double.MAX_VALUE : -Double.MAX_VALUE); }
++    checkExtremeValues(td, n, -Double.MAX_VALUE, Double.MAX_VALUE);
++    final TDigestDouble td2 = TDigestDouble.heapify(MemorySegment.ofArray(td.toByteArray()));
++    checkExtremeValues(td2, n, -Double.MAX_VALUE, Double.MAX_VALUE);
++
++    final TDigestDouble td3 = new TDigestDouble();
++    for (int i = 0; i < n; i++) {
++      td3.update(((i % 2) == 0 ? 1 : -1) * Double.MAX_VALUE * (1.0 - (i / (4.0 * n))));
++    }
++    td3.merge(td2);
++    checkExtremeValues(td3, 2 * n, -Double.MAX_VALUE, Double.MAX_VALUE);
++  }
++
++  private static void checkExtremeValues(final TDigestDouble td, final long n, final double min, final double max) {
++    assertEquals(td.getTotalWeight(), n);
++    assertEquals(td.getMinValue(), min);
++    assertEquals(td.getMaxValue(), max);
++    for (int i = 0; i <= 100; i++) {
++      final double q = td.getQuantile(i / 100.0);
++      assertTrue(Double.isFinite(q), "quantile at " + (i / 100.0) + " is " + q);
++      assertTrue((q >= min) && (q <= max), "quantile at " + (i / 100.0) + " is " + q);
++    }
++    final double[] ranks = td.getCDF(new double[] {-Double.MAX_VALUE, -1e300, 0, 1e300, Double.MAX_VALUE});
++    for (final double r : ranks) { assertTrue((r >= 0) && (r <= 1), "rank " + r); }
++    assertTrue(td.toString(true).indexOf("NaN") < 0);
++    assertTrue(td.toString(true).indexOf("Infinity") < 0);
++  }
+ }

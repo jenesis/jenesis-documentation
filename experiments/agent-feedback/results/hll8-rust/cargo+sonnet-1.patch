@@ -1,0 +1,42 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/hll8-rust/datasketches/src/hll/array8.rs /home/user/work/runs/hll8-rust-cargo-sonnet-1/project/datasketches/src/hll/array8.rs
+--- /home/user/work/base/hll8-rust/datasketches/src/hll/array8.rs	2026-11-29 18:36:54.781376207 +0000
++++ /home/user/work/runs/hll8-rust-cargo-sonnet-1/project/datasketches/src/hll/array8.rs	2026-11-29 19:23:31.015007392 +0000
+@@ -275,6 +275,12 @@
+             .read_exact(&mut data)
+             .map_err(insufficient_data("data"))?;
+ 
++        if let Some((slot, value)) = data.iter().copied().enumerate().find(|&(_, v)| v > 63) {
++            return Err(Error::deserial(format!(
++                "HLL8 slot {slot} has value {value}, which exceeds the maximum rank 63"
++            )));
++        }
++
+         let estimator = Estimator::from_serialized(hip_accum, kxq0, kxq1, ooo);
+ 
+         Ok(Self {
+@@ -406,6 +412,25 @@
+     use crate::hll::Coupon;
+ 
+     #[test]
++    fn test_deserialize_rejects_register_above_63() {
++        use crate::hll::HllSketch;
++        use crate::hll::HllType;
++
++        let mut sketch = HllSketch::new(10, HllType::Hll8).unwrap();
++        for i in 0..10_000 {
++            sketch.update(i);
++        }
++        let mut bytes = sketch.serialize();
++        assert!(HllSketch::deserialize(&bytes).is_ok());
++        *bytes.last_mut().unwrap() = 63;
++        assert!(HllSketch::deserialize(&bytes).is_ok());
++        *bytes.last_mut().unwrap() = 64;
++        let err = HllSketch::deserialize(&bytes).unwrap_err();
++        assert!(err.to_string().contains("HLL8"), "{err}");
++        assert!(err.to_string().contains("64"), "{err}");
++    }
++
++    #[test]
+     fn test_array8_basic() {
+         let arr = Array8::new(10); // 1024 buckets
+ 

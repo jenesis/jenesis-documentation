@@ -1,0 +1,9 @@
+maven	1795980501.023	10.876	1	4387	-o -q test -Dtest=TDigestDoubleTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795980581.442	11.112	0	420	-o -q test -Dtest=TDigestDoubleTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795980599.851	7.050	1	4429	-o -q test -Dtest=TDigestDoubleTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795980612.926	1.886	0	117	-o -q dependency:build-classpath -Dmdep.outputFile=/tmp/cp.txt
+maven	1795980682.779	1.802	0	968	-o dependency:build-classpath -Dmdep.outputFile=/tmp/claude-0/-home-user-work-runs-tdigest-nan-java-maven-haiku-1-project/bb384ebe-66b7-4f72-bf0e-617fb9fa9d91/scratchpad/cp.txt
+maven	1795980745.692	5.192	0	117	-o -q compile
+maven	1795980754.346	8.427	0	3733	-o test -Dtest=TDigestDoubleTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795980764.770	23.649	0	3875	-o test
+maven	1795980793.284	29.198	0	3975	-o test
