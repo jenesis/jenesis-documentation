@@ -1,0 +1,128 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/netty/build.jenesis/process-test.properties /home/user/work/runs/netty-jenesis-delay120-1/project/build.jenesis/process-test.properties
+--- /home/user/work/base/netty/build.jenesis/process-test.properties	1970-01-01 00:00:00.000000000 +0000
++++ /home/user/work/runs/netty-jenesis-delay120-1/project/build.jenesis/process-test.properties	2026-11-29 18:16:41.274466156 +0000
+@@ -0,0 +1,10 @@
++-server
++-dsa
++-da
++-ea\:io.netty...
++-XX\:+HeapDumpOnOutOfMemoryError
++-Djunit.jupiter.extensions.autodetection.enabled=true
++-Dio.netty.bootstrap.extensions=serviceload
++-Dio.netty.eventLoopThreads=2
++-Dlogback.configurationFile=src/test/resources/logback-test.xml
++-DlogLevel=warn
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/netty/jenesis.properties /home/user/work/runs/netty-jenesis-delay120-1/project/jenesis.properties
+--- /home/user/work/base/netty/jenesis.properties	1970-01-01 00:00:00.000000000 +0000
++++ /home/user/work/runs/netty-jenesis-delay120-1/project/jenesis.properties	2026-11-29 18:16:41.274466156 +0000
+@@ -0,0 +1,4 @@
++jenesis.process.directory=common
++jenesis.test.jars=false
++jenesis.test.filter=.*\\.[^.]*Test[^.]*,.*\\.[^.]*Benchmark[^.]*
++jenesis.test.exclude=.*\\.Abstract[^.]*,.*TestUtil.*
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/netty/transport/src/main/java/io/netty/channel/SingleThreadIoEventLoop.java /home/user/work/runs/netty-jenesis-delay120-1/project/transport/src/main/java/io/netty/channel/SingleThreadIoEventLoop.java
+--- /home/user/work/base/netty/transport/src/main/java/io/netty/channel/SingleThreadIoEventLoop.java	2026-11-29 18:54:49.423343532 +0000
++++ /home/user/work/runs/netty-jenesis-delay120-1/project/transport/src/main/java/io/netty/channel/SingleThreadIoEventLoop.java	2026-11-29 23:52:26.706117284 +0000
+@@ -51,7 +51,11 @@
+         @Override
+         public boolean canBlock() {
+             assert inEventLoop();
+-            return !hasTasks() && !hasScheduledTasks();
++            // If a suspension was requested and can be completed we must not block: the wakeup() issued by
++            // trySuspend() may have been lost if the IoHandler was not blocked yet when it was called (for example
++            // the epoll IoHandler only reacts to a wakeup while it is blocked), and so we would block until
++            // something else wakes up the loop, keeping the thread of a suspended loop alive.
++            return !hasTasks() && !hasScheduledTasks() && !canSuspend();
+         }
+ 
+         @Override
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/netty/transport/src/test/java/io/netty/channel/SingleThreadIoEventLoopTest.java /home/user/work/runs/netty-jenesis-delay120-1/project/transport/src/test/java/io/netty/channel/SingleThreadIoEventLoopTest.java
+--- /home/user/work/base/netty/transport/src/test/java/io/netty/channel/SingleThreadIoEventLoopTest.java	2026-11-29 18:54:49.423343532 +0000
++++ /home/user/work/runs/netty-jenesis-delay120-1/project/transport/src/test/java/io/netty/channel/SingleThreadIoEventLoopTest.java	2026-11-29 23:50:14.075568837 +0000
+@@ -27,6 +27,7 @@
+ import java.util.concurrent.TimeUnit;
+ import java.util.concurrent.atomic.AtomicBoolean;
+ import java.util.concurrent.atomic.AtomicInteger;
++import java.util.concurrent.atomic.AtomicReference;
+ 
+ import static org.assertj.core.api.Assertions.assertThat;
+ import static org.junit.jupiter.api.Assertions.assertEquals;
+@@ -183,6 +184,78 @@
+         }
+     }
+ 
++    @Test
++    void testSuspendRequestedRightBeforeBlockingLetsThreadFinish() throws Exception {
++        TestThreadFactory threadFactory = new TestThreadFactory();
++        AtomicBoolean suspendBeforeBlocking = new AtomicBoolean();
++        AtomicBoolean suspendResult = new AtomicBoolean();
++        AtomicReference<IoEventLoop> loopRef = new AtomicReference<>();
++        // Like the epoll IoHandler: a wakeup() is only acted upon while the handler is actually blocked.
++        IoHandlerFactory factory = new IoHandlerFactory() {
++            @Override
++            public IoHandler newHandler(ThreadAwareExecutor executor) {
++                return new TestIoHandler(executor) {
++            private final AtomicBoolean blocked = new AtomicBoolean();
++            private final Semaphore wakeups = new Semaphore(0);
++
++            @Override
++            public void wakeup() {
++                if (blocked.compareAndSet(true, false)) {
++                    wakeups.release();
++                }
++            }
++
++            @Override
++            public int run(IoHandlerContext context) {
++                if (suspendBeforeBlocking.compareAndSet(true, false)) {
++                    // Request the suspension from another thread while this loop is about to block.
++                    Thread suspender = new Thread(() -> suspendResult.set(loopRef.get().trySuspend()));
++                    suspender.start();
++                    try {
++                        suspender.join();
++                    } catch (InterruptedException e) {
++                        Thread.currentThread().interrupt();
++                        return 0;
++                    }
++                }
++                blocked.set(true);
++                if (!context.canBlock()) {
++                    blocked.set(false);
++                    return 0;
++                }
++                try {
++                    wakeups.tryAcquire(10, TimeUnit.SECONDS);
++                } catch (InterruptedException e) {
++                    Thread.currentThread().interrupt();
++                }
++                blocked.set(false);
++                return 0;
++            }
++                };
++            }
++
++            @Override
++            public boolean isChangingThreadSupported() {
++                // Enables suspension of the loop.
++                return true;
++            }
++        };
++        IoEventLoop loop = new SingleThreadIoEventLoop(null, threadFactory, factory);
++        loopRef.set(loop);
++        try {
++            // Start the thread with a task; once it ran, the next runIo() requests the suspension right before it
++            // would block, when no task is pending anymore.
++            loop.submit(() -> suspendBeforeBlocking.set(true)).sync();
++            Thread loopThread = threadFactory.threads.take();
++            loopThread.join(TimeUnit.SECONDS.toMillis(5));
++            assertTrue(suspendResult.get());
++            assertTrue(loop.isSuspended());
++            assertFalse(loopThread.isAlive(), "thread of suspended loop is still alive");
++        } finally {
++            loop.shutdownGracefully(0, 0, TimeUnit.SECONDS);
++        }
++    }
++
+     @Disabled("This test is flaky and will often stall the build")
+     @Test
+     void testSuspendingWhileRegistrationActive() throws Exception {
