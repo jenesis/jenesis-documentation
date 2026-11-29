@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# scale/grid.sh <attempt>...: every cell of the experiment for the attempts named, one agent session after another:
+# per attempt each size of SIZES (default: 1 8 40) and each arm of ARMS (default: maven jenesis cargo), the order of the
+# arms rotated from cell to cell so that no arm always runs first. VARIANT is handed on to run.sh. A cell whose record
+# exists is skipped, so a grid that stopped is started again with the same command. An agent that was refused, as by a
+# usage limit, is tried again after a pause, RETRIES times (default: 6).
+source "$(dirname "$0")/common.sh"
+SIZES=(${SIZES:-1 8 40})
+ARMS=(${ARMS:-maven jenesis cargo})
+VARIANT="${VARIANT:-}"
+CELL=0
+for ATTEMPT in "$@"; do
+  for K in "${SIZES[@]}"; do
+    for ((i = 0; i < ${#ARMS[@]}; i++)); do
+      ARM="${ARMS[$(((i + CELL + ATTEMPT) % ${#ARMS[@]}))]}"
+      RECORD="$RESULTS/scale-k$K/$ARM${VARIANT:++$VARIANT}-$ATTEMPT.json"
+      [ -f "$RECORD" ] && continue
+      for ((try = 0; try <= ${RETRIES:-6}; try++)); do
+        echo "== $(date +%T) k$K $ARM${VARIANT:++$VARIANT} $ATTEMPT"
+        VARIANT="$VARIANT" "$SCALE/run.sh" "$K" "$ARM" "$ATTEMPT" > /dev/null 2>&1 || true
+        [ -f "$RECORD" ] && break
+        echo "   no record"
+        sleep "${PAUSE:-600}"
+      done
+      [ -f "$RECORD" ] && python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print("  ", {k: r.get(k) for k in ("passed","wall_seconds","cost_usd","build_invocations","build_seconds","turns")})' "$RECORD"
+    done
+    CELL=$((CELL + 1))
+  done
+done
+echo "== done $(date +%T)"
