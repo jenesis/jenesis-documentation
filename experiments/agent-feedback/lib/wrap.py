@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Runs a build tool, passes its output through and appends one line per invocation to $FEEDBACK_LOG."""
+"""Runs a build tool, passes its output through and appends one line per invocation to $FEEDBACK_LOG. Where
+$FEEDBACK_DELAY is set, each invocation first waits that many seconds, which its logged duration includes."""
 import os
 import subprocess
 import sys
@@ -22,6 +23,7 @@ def forward(source, target):
 
 
 started = time.time()
+time.sleep(float(os.environ.get("FEEDBACK_DELAY") or 0))
 process = subprocess.Popen([real, *arguments], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 threads = [
     threading.Thread(target=forward, args=(process.stdout, sys.stdout.buffer)),
