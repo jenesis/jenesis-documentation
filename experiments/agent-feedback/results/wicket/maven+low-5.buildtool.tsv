@@ -1,0 +1,3 @@
+maven	1795941397.539	68.552	0	428	-q -o install -DskipTests
+maven	1795941466.122	173.251	0	292918	-o test -fae
+maven	1795941649.871	15.869	0	669	-o -q test -Dtest=ResourceLinkAuthorizationTest -Dsurefire.failIfNoSpecifiedTests=false
