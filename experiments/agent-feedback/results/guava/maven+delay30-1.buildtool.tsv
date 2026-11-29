@@ -1,0 +1,2 @@
+maven	1795986296.553	64.185	0	545	-q -o install -DskipTests -pl guava,guava-testlib
+maven	1795986970.046	698.503	0	118554	-o verify
