@@ -28,7 +28,7 @@ languages.
 ## Unfinished
 
 - Not run: replicate 1 with Haiku apart from one cell, replicates 2 and 3.
-- Prepared but not checked or committed: an Avro pair (apache/avro#3927, AVRO-4241 / apache/avro-rs#639; Java side
+- Committed as unchecked drafts (each folder's `NOTES.md` says so; `pairs.sh` does not run them): an Avro pair (apache/avro#3927, AVRO-4241 / apache/avro-rs#639; Java side
   reduced to the core module, style checks and the three-JDK toolchain requirement removed, Rust regression test
   moved to an integration test against the public API; the Jenesis arm looked doubtful because of resources outside
   the module and three surefire executions) and a t-digest merge pair (datasketches-java#769 /
