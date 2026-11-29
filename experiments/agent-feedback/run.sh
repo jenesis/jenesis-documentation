@@ -14,6 +14,7 @@
 #   fable       either tool, with claude-fable-5-2 as the agent
 #   haiku       claude-haiku-5-5 as the agent
 #   low         either tool, with the agent at low effort
+#   delay<n>    either tool, with every call of the build tool taking <n> seconds longer (delay15, delay60, ...)
 source "$(dirname "$0")/lib/common.sh"
 load "$1"
 ARM="$2" ATTEMPT="$3"
@@ -34,6 +35,7 @@ case "$ARM+$VARIANT" in
   *+fable) MODEL=claude-fable-5-2 ;;
   *+haiku) MODEL=claude-haiku-5-5 ;;
   *+low) EFFORT=low ;;
+  *+delay[0-9]*) export FEEDBACK_DELAY="${VARIANT#delay}" ;;
   *) echo "The $ARM arm has no variant $VARIANT" >&2; exit 2 ;;
 esac
 JUDGE="$(command -v mvn)"
