@@ -15,15 +15,65 @@ suite, and the load-test design.
 | `load/PLAN.md` | Load-test design | no |
 | `starters/<arm>/` | What an arm starts from: the build descriptor, a hello-world server on `$PORT` with one unit test, `build.sh`, `run.sh` | yes |
 | `agents/<arm>.md` | The arm's `AGENTS.md`, naming its build tool | yes |
-| `run.sh`, `prepare.sh`, `score.py` | One agent run, the warm caches of an arm, the verdict | no |
+| `run.sh`, `prepare.sh`, `score.py`, `job.sh` | One agent run, the warm caches of an arm, the verdict, the job's folders | no |
+| `stack.txt` | The stack sentence of the prompt per arm | no |
+| `bench/` | The bench a phase-three run is given | in phase three |
 | `load/run.sh`, `load/load.py` | The load test of `load/PLAN.md` | no |
+| `load/final.sh`, `load/final.py`, `load/rates.env` | The final capacity search over a recorded tree, and the rates of it and of the bench | no |
+| `load/LOAD.md` | What the load test measures, for the agent of phase three | in phase three |
 
 ## Running it
 
 ```
 greenfield/run.sh java-maven 1          # or java-jenesis, rust-cargo; VARIANT=haiku|sonnet|fable|low|longshell as in run.sh
+PHASE=2 greenfield/run.sh java-maven 1  # the change request, from the tree phase 1 recorded
+PHASE=3 greenfield/run.sh java-maven 1  # the optimisation, from phase 2's tree where it passed, else phase 1's
+JOB=telemetry greenfield/run.sh rust-cargo 1             # JOB=navigation (default), scheduler or telemetry
+greenfield/load/final.sh navigation java-maven 1 3       # the capacity search over a recorded tree (phase 1, 2 or 3)
 RATE_A=<n> RATE_B=<n> RATE_C=<n> greenfield/load/run.sh java-maven 1
 ```
+
+**Jobs.** `JOB` selects the job: `navigation`, the one this folder holds, or `scheduler` or `telemetry` under
+`jobs/<job>/`, each with the same layout (`SPEC.md`, `CHANGE.md`, `conformance/`, `reference/`, `starters/`,
+`load/`), a `stack.txt` holding the prompt's stack sentence per arm (only navigation names a decimal library) and a
+`load/rates.env` and `load/LOAD.md` for the load tests; `agents/` is shared. `job.sh` resolves the name. The
+navigation job keeps its names: records in `results/greenfield/`, caches in `$WORK/cache/greenfield/<arm>`; the
+others write `results/greenfield-<job>/` and prepare `$WORK/cache/greenfield-<job>/<arm>`. A run's folder is
+`$WORK/runs/greenfield-<job>-<label>-<attempt>[-change|-opt]`, so no two jobs or phases share one.
+
+**Phases.** `PHASE` (default 1) selects one agent session; each starts without memory of the one before.
+
+| Phase | Starts from | The agent is told | Passes where | Record |
+|---|---|---|---|---|
+| 1, build | the arm's starter | implement `SPEC.md` | hidden at 95 % | `<label>-<n>.json`, `.tar.gz`, `.buildtool.tsv` |
+| 2, change | phase 1's `.tar.gz`, which must have passed | apply `CHANGE.md`; the visible suite applies but for the checks it amends; a hidden suite of the original behaviour and of the change decides, 95 % of each | hidden less `conformance/change/AMENDED.md` at 95 % and the change suite at 95 % | `.change.json`, `.change.tar.gz`, `.change.buildtool.tsv` |
+| 3, optimise | phase 2's `.change.tar.gz` where it passed, else phase 1's | make it as fast and lean as it can without changing behaviour, measured by `./bench/run.sh`; the suites run again and a failing service is disqualified | the suites of the phase it started from | `.opt.json`, `.opt.tar.gz`, `.opt.buildtool.tsv`, with `started_from_phase` |
+
+A recorded tree is unpacked into an empty folder rather than over the starter, which would bring back a starter file
+the agent deleted (five of the twelve navigation records deleted the starter's unit test). The harness adds
+`SPEC.md`, the visible suite, `AGENTS.md`, the engine and, from phase 2 on where the change applies, `CHANGE.md`;
+in phase 3 also `LOAD.md`, written from the job's load plan, and `bench/`: `run.sh`, `bench.py`, a copy of vegeta, the
+shared driver `load.py` and the job's own as `job.py`, and `settings.env` from `load/rates.env`. `./bench/run.sh`
+runs every scenario on a freshly seeded service for 10 s of warm-up and 15 s measured, at the moderate rate
+`BENCH_<s>` and at `BENCH_HIGH_<s>` (telemetry in the capped mode where a control group can be made), and prints the
+offered and achieved rate, p50, p99, the error rate, peak RSS and service CPU per request, and the start-up time.
+None of this is part of the recorded tree. Phase 3's agent has `PHASE3_TIMEOUT` (default 1800 s). Every record
+carries `job` and `phase`; a navigation record from before there were phases has neither and is job navigation,
+phase 1. `AGENT=none REFERENCE=1` works in every phase and job: the reference is `server.py` in phase 1 and
+`server_changed.py` in phase 2 and in phase 3 from 2, and `REFERENCE=server.py` in phase 2 fails the change suite.
+The scheduler job has no `AMENDED.md` (its change amends no check) and its runner no `--skip`, so `score.py` passes
+the listing only where a job has one.
+
+**The final load test.** `load/final.sh <job> <label> <attempt> <1|2|3>` unpacks the recorded tree of that phase,
+builds it with its `./build.sh` in a home of the arm's caches and runs `load/final.py`, a capacity search with the
+job's load driver: per scenario, and for telemetry per mode (capped, uncapped), the rate starts at `START_<s>` of
+`load/rates.env` and doubles until a window is invalid, achieves under 95 % of the offered rate or has a p99 above
+100 ms; each window is a fresh, seeded service, 15 s of warm-up and 20 s measured (three start-up trials), the
+service on cores 0-1 and vegeta on 2-3. Each window is a row of `results/greenfield-load/<job>.csv` (job, label,
+attempt, phase, scenario, capped, offered, achieved, p50, p99, error rate, valid, RSS at the end, start-up, idle RSS,
+killed, peak RSS, CPU per request, control-group peak), and a window the file holds is not run again. Only a passing
+record is tested unless `FORCE=1`; `DRY=1` reads the dry results and writes `results/greenfield-dry-load/`, and
+`REFERENCE=1` beside it runs the reference in place of the tree's service.
 
 A run copies the arm's starter, `SPEC.md` and the visible suite into a folder of its own, with a home holding the
 arm's warm dependency caches (`prepare.sh`, once per arm), and starts the agent for at most 120 minutes
@@ -38,7 +88,8 @@ own `./build.sh`, starts `./run.sh` on a free port, runs both halves of the suit
 `descriptor_changed` and `toolchain` - beside the produced tree as `.tar.gz` and the tool calls as `.buildtool.tsv`.
 `passed` is the hidden suite at 95 % or more within the time limit.
 
-`AGENT=none` skips the agent and scores the starter as it stands (0/33 and 0/99), writing `results/greenfield-dry/`;
+`AGENT=none` skips the agent and scores the starter as it stands (0/33 and 0/99), writing `results/greenfield-dry/`
+(`results/greenfield-dry-<job>/` for the other jobs);
 `REFERENCE=1` beside it puts `reference/server.py` behind `./run.sh` (33/33 and 99/99), which checks the scoring.
 
 The delivery scripts are `build.sh` and `run.sh` rather than `build` and `run`, because a project that vendors

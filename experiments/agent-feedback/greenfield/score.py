@@ -10,8 +10,12 @@ Cargo.toml; in a Rust file, the lines of an item marked #[cfg(test)], #[test] or
 so is the file of a module such an item declares without a body. A module-info.java is counted on neither side: it is
 the build descriptor of the Jenesis arm, as pom.xml and Cargo.toml are of the others, and its pins would inflate it.
 
+GREENFIELD_JOB names the folder of the job whose suites are run (default: this folder, the navigation job's); a job's
+conformance/run.py takes the same command line as this folder's.
+
 With GREENFIELD_PHASE=2 the service is the one CHANGE.md was applied to: the visible and hidden suites run without the
-checks conformance/change/AMENDED.md names, and the change suite runs as well, reported as change_passed/change_total."""
+checks conformance/change/AMENDED.md names, where the job has that file, and the change suite runs as well, reported
+as change_passed/change_total."""
 import json
 import os
 import re
@@ -44,14 +48,16 @@ def answers(port):
         return False
 
 
+JOB = os.environ.get("GREENFIELD_JOB") or HERE
 PHASE_TWO = os.environ.get("GREENFIELD_PHASE") == "2"
-AMENDED = ["--skip", os.path.join(HERE, "conformance", "change", "AMENDED.md")] if PHASE_TWO else []
+LISTING = os.path.join(JOB, "conformance", "change", "AMENDED.md")
+AMENDED = ["--skip", LISTING] if PHASE_TWO and os.path.exists(LISTING) else []
 
 
 def suite(port, half, logs):
     try:
         done = subprocess.run(
-            [sys.executable, "-B", os.path.join(HERE, "conformance", "run.py"), "http://127.0.0.1:%d" % port, "--only", half,
+            [sys.executable, "-B", os.path.join(JOB, "conformance", "run.py"), "http://127.0.0.1:%d" % port, "--only", half,
              "-v"] + AMENDED, capture_output=True, text=True, timeout=900)
         output = done.stdout + done.stderr
     except subprocess.TimeoutExpired as expired:

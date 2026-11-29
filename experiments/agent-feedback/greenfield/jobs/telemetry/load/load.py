@@ -5,7 +5,7 @@ For each mode (capped, then uncapped): start-up trials, then per scenario and re
 service cores, the seed, a warm-up attack whose results are discarded and a measured attack, with the service's
 resident memory sampled every second and its control group's peak and kills read at the end. The helpers that are the
 same as the navigation job's (process tree, RSS, CPU, readiness, artefact, analysis of vegeta's results) are imported
-from greenfield/load/load.py.
+from greenfield/load/load.py, or from the file GREENFIELD_SHARED_LOAD names, as in a project's bench/.
 Settings, as environment variables (rates have no default; they are fixed after a pilot):
   RATE_A, RATE_B, RATE_C   requests per second of each scenario
   SCENARIOS                which to run (default: A,B,C)
@@ -35,7 +35,8 @@ import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-_spec = importlib.util.spec_from_file_location("greenfield_load", os.path.join(HERE, "..", "..", "..", "load", "load.py"))
+_spec = importlib.util.spec_from_file_location("greenfield_load", os.environ.get("GREENFIELD_SHARED_LOAD")
+                                               or os.path.join(HERE, "..", "..", "..", "load", "load.py"))
 base = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(base)
 setting, rss, cpu, free_port, ready, artefact, analyse, sampler = (base.setting, base.rss, base.cpu, base.free_port,

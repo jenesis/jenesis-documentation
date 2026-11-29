@@ -74,13 +74,12 @@ PROJECT=<built folder> RATE_A=<n> RATE_B=<n> RATE_C=<n> load/run.sh <label> <att
 
 The whole suite takes about two and a half seconds against the reference.
 
-**Not wired into the harness yet.** `../../run.sh`, `../../score.py` and `../../prepare.sh` name the first job's
-`SPEC.md`, `conformance/` and `starters/` by path, and the brief limited changes to this folder. Running this job
-needs one variable there: a `JOB` folder (default the greenfield folder itself) from which `run.sh` copies
-`SPEC.md`, the visible suite and the starter, and in which `score.py` finds `conformance/run.py`; and a cache key
-per job in `prepare.sh` (`$WORK/cache/greenfield/<job>/<arm>`), because the starters differ in their names and the
-Rust starter in its lock file. The prompt of `run.sh` names `BigDecimal` and `rust_decimal`; for this job it would
-name the stack without them.
+**In the harness.** `JOB=scheduler greenfield/run.sh <arm> <attempt>` runs this job in any phase (`PHASE=1`, `2`,
+`3`; see `../../NOTES.md`), with the caches of `$WORK/cache/greenfield-scheduler/<arm>`, the prompt's stack sentence
+from `stack.txt` and records in `results/greenfield-scheduler/`. The change amends no check, so this job has no
+`conformance/change/AMENDED.md` and its runner no `--skip`; phase two scores the visible and hidden suites whole.
+`greenfield/load/final.sh scheduler <label> <attempt> <phase>` runs the capacity search with `load/load.py` at the
+rates of `load/rates.env`.
 
 ## Design decisions
 
@@ -247,7 +246,6 @@ is read with `get`. The first job's command line, settings and output are unchan
 ## Deviations from the brief
 
 - No separate `load/PLAN.md`: the shared plan applies and the job's differences are above.
-- The harness scripts outside this folder are not changed; what they need is under *Not wired into the harness yet*.
 - During validation a `kill` meant for this job's reference server also ended one process of the parallel telemetry
   job (`python3 -B reference/server.py`, started in `jobs/telemetry` at 12:57); that job's agent may need to start
   it again.

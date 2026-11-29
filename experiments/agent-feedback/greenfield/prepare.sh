@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
-# greenfield/prepare.sh <java-maven|java-jenesis|rust-cargo>: builds the arm's starter once in a home of its own, which
-# every run of the arm copies, so that an agent starts with every dependency of its tool downloaded. Run once per arm;
-# it does nothing twice.
+# greenfield/prepare.sh <java-maven|java-jenesis|rust-cargo>: builds the arm's starter of the job JOB names (default
+# navigation; see job.sh) once in a home of its own, which every run of the arm and job copies, so that an agent starts
+# with every dependency of its tool downloaded. Run once per arm and job; it does nothing twice. The caches are
+# $WORK/cache/greenfield/<arm> for the navigation job and $WORK/cache/greenfield-<job>/<arm> for the others, as their
+# starters differ in their names and the Rust one in its lock file.
 source "$(dirname "$0")/../lib/common.sh"
+source "$HERE/greenfield/job.sh"
 ARM="$1"
-GREENFIELD="$HERE/greenfield"
-[ -d "$GREENFIELD/starters/$ARM" ] || { echo "No starter $ARM under $GREENFIELD/starters" >&2; exit 2; }
-CACHE="$WORK/cache/greenfield/$ARM"
-[ -f "$CACHE/checked" ] && { echo "Prepared $ARM: caches under $CACHE"; exit 0; }
+GREENFIELD="$JOBDIR"
+[ -d "$GREENFIELD/starters/$ARM" ] || { echo "No starter $ARM under $GREENFIELD/starters: the arm is java-maven, java-jenesis or rust-cargo" >&2; exit 2; }
+CACHE="$CACHES/$ARM"
+[ -f "$CACHE/checked" ] && { echo "Prepared $ARM of the $JOB job: caches under $CACHE"; exit 0; }
 
 JAVA_HOME="$("$JAVA" -XshowSettings:properties -version 2>&1 | sed -n 's/^ *java\.home = //p')"
 CARGO="$(command -v cargo || true)"
@@ -49,4 +52,4 @@ esac
 pkill -f "$CACHE/home" 2> /dev/null || true
 rm -rf "$CACHE/project"
 touch "$CACHE/checked"
-echo "Prepared $ARM: caches under $CACHE"
+echo "Prepared $ARM of the $JOB job: caches under $CACHE"

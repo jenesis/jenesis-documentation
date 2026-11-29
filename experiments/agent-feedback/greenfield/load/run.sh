@@ -33,7 +33,9 @@ if [ -z "${PROJECT:-}" ]; then
     echo "$LABEL $ATTEMPT did not pass the hidden suite, so it is not load tested (FORCE=1 tests it all the same)" >&2
     exit 1
   fi
-  RUN="$WORK/runs/greenfield-${LABEL//+/-}-$ATTEMPT"
+  # A run folder is named after its job; one made before there were other jobs is not.
+  RUN="$WORK/runs/greenfield-navigation-${LABEL//+/-}-$ATTEMPT"
+  [ -d "$RUN/project" ] || RUN="$WORK/runs/greenfield-${LABEL//+/-}-$ATTEMPT"
   if [ -x "$RUN/project/run.sh" ] && [ -d "$RUN/project/target" ]; then
     # The folder the harness built and scored.
     PROJECT="$RUN/project"

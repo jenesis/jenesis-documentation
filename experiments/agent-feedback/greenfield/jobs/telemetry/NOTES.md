@@ -170,11 +170,10 @@ retained.
 - **The cap may not bind.** If every Java service sizes its heap sensibly, nobody is killed and the result rests on
   tail latency and CPU alone. That is still a test of the hypothesis, but say so: the cap was set to be fair, not to
   be decisive.
-- **The harness is not yet job-aware.** `greenfield/run.sh` copies `greenfield/SPEC.md` and
-  `greenfield/conformance/`, `score.py` runs `greenfield/conformance/run.py`, and the prompt's stack sentence names
-  `BigDecimal` and `rust_decimal`. Running this job needs a job argument in those three places (the folder to copy
-  from, and a stack sentence without the decimal libraries) and `prepare.sh` pointed at `jobs/telemetry/starters`;
-  none of that is done here. The suites already follow the runner's conventions, so `score.py` needs only the path.
+- **In the harness.** `JOB=telemetry greenfield/run.sh <arm> <attempt>` runs this job in any phase (see
+  `../../NOTES.md`), with the caches of `$WORK/cache/greenfield-telemetry/<arm>`, the stack sentence of `stack.txt`
+  and records in `results/greenfield-telemetry/`; `greenfield/load/final.sh telemetry <label> <attempt> <phase>`
+  runs the capacity search in both modes at the rates of `load/rates.env`.
 - **The agent cannot easily rehearse the cap.** The visible suite runs uncapped; R0.4 states the limit and §13 the
   store's size, but an agent that wants to check must build the store itself. The same is true in both languages.
 - **The rate of A must be high to test the claim**, and vegeta's own CPU on two cores may be the ceiling first: the

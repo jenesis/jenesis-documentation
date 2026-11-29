@@ -3,7 +3,8 @@
 
 The procedure, the measurement and every setting of greenfield/load/load.py apply (RATE_A, RATE_B, RATE_C, WARMUP,
 MEASURE, REPETITIONS, TRIALS, CONNECTIONS, the CPU sets, SEED); this file supplies the scheduler's seed, its three
-scenarios and the status each request must answer. Further settings, as environment variables:
+scenarios and the status each request must answer. GREENFIELD_SHARED_LOAD names the shared driver where it is not
+at its place in the harness, as in a project's bench/. Further settings, as environment variables:
   SEED_TENANTS, SEED_JOBS, SEED_BIG, SEED_ROUNDS   the seed (default: 12, 300, 6, 60)
   LANES_A, LANES_C                                 workflow lanes of scenarios A and C (default: 32, 16)
 """
@@ -12,7 +13,8 @@ import importlib.util
 import os
 import random
 
-SHARED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "load", "load.py")
+SHARED = os.environ.get("GREENFIELD_SHARED_LOAD") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..",
+                                                                 "..", "..", "load", "load.py")
 _spec = importlib.util.spec_from_file_location("greenfield_load", SHARED)
 base = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(base)
