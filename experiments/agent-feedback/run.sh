@@ -8,6 +8,7 @@
 #   briefed     Maven with a paragraph in AGENTS.md on building one module and running one test class
 #   mvnd        Maven through its daemon
 #   parallel    Maven building the modules of a reactor side by side (-T 1C)
+#   quiet       Maven printing errors alone (-q), unless the agent asks for more
 #   cache       Maven with its build cache extension, which restores a module whose inputs did not change
 #   longshell   either tool, with a shell call allowed to run for half an hour in the foreground
 #   sonnet      either tool, with claude-sonnet-5-5 as the agent
@@ -30,6 +31,7 @@ case "$ARM+$VARIANT" in
   jenesis+nobriefing|maven+briefed|maven+cache) ;;
   maven+mvnd) MAVEN="${MVND:?The variant mvnd needs MVND, the path of the mvnd to run}" ;;
   maven+parallel) MAVEN_ARGS_EXTRA="$MAVEN_ARGS_EXTRA -T 1C" ;;
+  maven+quiet) MAVEN_ARGS_EXTRA="$MAVEN_ARGS_EXTRA -q" ;;
   *+longshell) export BASH_DEFAULT_TIMEOUT_MS=1800000 BASH_MAX_TIMEOUT_MS=1800000 ;;
   *+sonnet) MODEL=claude-sonnet-5-5 ;;
   *+fable) MODEL=claude-fable-5-2 ;;
