@@ -1,0 +1,5 @@
+maven	1796048428.722	11.450	0	1832	-q -o test -pl rangeset -am
+maven	1796048442.261	1.435	1	5025	-o test -pl rangeset -amd
+maven	1796048445.249	12.101	1	28299	-o test -pl rangeset -am -amd
+maven	1796048462.269	13.037	1	30203	-o test -pl rangeset -am -amd
+maven	1796048480.308	26.421	0	55532	-o test -pl rangeset -am -amd

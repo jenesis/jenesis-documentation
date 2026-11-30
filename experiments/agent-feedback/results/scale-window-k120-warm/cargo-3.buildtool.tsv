@@ -1,0 +1,5 @@
+cargo	1796050404.914	9.184	101	29421	test --workspace
+cargo	1796050415.385	0.181	101	2277	test -p kestrel-calendar
+cargo	1796050418.704	9.070	101	45941	test --workspace
+cargo	1796050432.249	9.122	101	45939	test --workspace
+cargo	1796050443.799	15.916	0	91447	test --workspace

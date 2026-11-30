@@ -1,0 +1,85 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-window-k40-maven/calendar/src/test/java/kestrel/calendar/test/CalendarTest.java /home/user/work/runs/scale-window-k40-warm-maven-3/project/calendar/src/test/java/kestrel/calendar/test/CalendarTest.java
+--- /home/user/work/base/scale-window-k40-maven/calendar/src/test/java/kestrel/calendar/test/CalendarTest.java	2026-11-30 11:59:48.909718967 +0000
++++ /home/user/work/runs/scale-window-k40-warm-maven-3/project/calendar/src/test/java/kestrel/calendar/test/CalendarTest.java	2026-11-30 14:51:39.958447312 +0000
+@@ -61,7 +61,7 @@
+         assertEquals(List.of(Range.of(480, 540), Range.of(600, 720), Range.of(780, 1020)),
+                 calendar.free("room", Range.of(480, 1020)).ranges());
+         assertEquals(List.of(Range.of(480, 1020)), calendar.free("hall", Range.of(480, 1020)).ranges());
+-        assertEquals(150, calendar.free("room", Range.of(570, 750)).totalLength());
++        assertEquals(List.of(Range.of(600, 720)), calendar.free("room", Range.of(570, 750)).ranges());
+     }
+ 
+     @Test
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-window-k40-maven/planner/src/test/java/kestrel/planner/test/PlannerTest.java /home/user/work/runs/scale-window-k40-warm-maven-3/project/planner/src/test/java/kestrel/planner/test/PlannerTest.java
+--- /home/user/work/base/scale-window-k40-maven/planner/src/test/java/kestrel/planner/test/PlannerTest.java	2026-11-30 11:59:48.913044446 +0000
++++ /home/user/work/runs/scale-window-k40-warm-maven-3/project/planner/src/test/java/kestrel/planner/test/PlannerTest.java	2026-11-30 14:51:50.381288464 +0000
+@@ -71,14 +71,36 @@
+         assertEquals(Range.of(720, 765), planner.earliestSlot(request).orElseThrow());
+         assertEquals(Range.of(660, 690),
+                 planner.earliestSlot(new SlotRequest(List.of("room", "projector", "alice"), 30, DAY)).orElseThrow());
+-        assertEquals(600, planner.earliestSlot(
+-                new SlotRequest(List.of("projector", "alice"), 20, Range.of(600, 1080))).orElseThrow().start());
++        assertEquals(Range.of(660, 680), planner.earliestSlot(
++                new SlotRequest(List.of("projector", "alice"), 20, Range.of(600, 1080))).orElseThrow());
+         assertTrue(planner.earliestSlot(new SlotRequest(List.of("room"), 500, DAY)).isEmpty());
+         assertThrows(IllegalArgumentException.class, () -> new SlotRequest(List.of(), 30, DAY));
+         assertThrows(IllegalArgumentException.class, () -> new SlotRequest(List.of("room"), 0, DAY));
+     }
+ 
+     @Test
++    void keepsClearOfABookingRunningWhenTheWindowOpens() {
++        Calendar calendar = new Calendar();
++        Planner planner = new Planner(calendar);
++        calendar.book("room", Range.of(480, 570));
++        assertEquals(Range.of(570, 600),
++                planner.earliestSlot(new SlotRequest(List.of("room"), 30, Range.of(540, 720))).orElseThrow());
++        assertEquals(Range.of(570, 600),
++                planner.earliestSlot(new SlotRequest(List.of("room"), 30, Range.of(480, 720))).orElseThrow());
++        List<Booking> booked = planner.reserveEarliest(new SlotRequest(List.of("room", "alice"), 30, Range.of(540, 720)));
++        assertEquals(2, booked.size());
++        assertEquals(Range.of(570, 600), booked.get(1).interval());
++
++        calendar.book("hall", Range.of(500, 590));
++        calendar.book("attic", Range.of(520, 560));
++        assertEquals(Range.of(590, 600), planner.earliestSlot(
++                new SlotRequest(List.of("attic", "hall"), 10, Range.of(540, 700))).orElseThrow());
++
++        calendar.book("lab", Range.of(480, 720));
++        assertTrue(planner.earliestSlot(new SlotRequest(List.of("lab"), 30, Range.of(540, 660))).isEmpty());
++    }
++
++    @Test
+     void reservesOnEveryResource() {
+         Calendar calendar = new Calendar();
+         Planner planner = new Planner(calendar);
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-window-k40-maven/rangeset/src/main/java/kestrel/rangeset/RangeSet.java /home/user/work/runs/scale-window-k40-warm-maven-3/project/rangeset/src/main/java/kestrel/rangeset/RangeSet.java
+--- /home/user/work/base/scale-window-k40-maven/rangeset/src/main/java/kestrel/rangeset/RangeSet.java	2026-11-30 11:59:48.913971002 +0000
++++ /home/user/work/runs/scale-window-k40-warm-maven-3/project/rangeset/src/main/java/kestrel/rangeset/RangeSet.java	2026-11-30 14:51:09.463803266 +0000
+@@ -207,7 +207,7 @@
+         long[] newEnds = new long[newStarts.length];
+         int count = 0;
+         long cursor = window.start();
+-        for (int i = Bounds.lower(starts, window.start()); i < starts.length && starts[i] < window.end(); i++) {
++        for (int i = Bounds.upper(ends, window.start()); i < starts.length && starts[i] < window.end(); i++) {
+             if (cursor < starts[i]) {
+                 newStarts[count] = cursor;
+                 newEnds[count++] = starts[i];
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-window-k40-maven/rangeset/src/test/java/kestrel/rangeset/test/RangeSetTest.java /home/user/work/runs/scale-window-k40-warm-maven-3/project/rangeset/src/test/java/kestrel/rangeset/test/RangeSetTest.java
+--- /home/user/work/base/scale-window-k40-maven/rangeset/src/test/java/kestrel/rangeset/test/RangeSetTest.java	2026-11-30 11:59:48.914164443 +0000
++++ /home/user/work/runs/scale-window-k40-warm-maven-3/project/rangeset/src/test/java/kestrel/rangeset/test/RangeSetTest.java	2026-11-30 14:51:17.797690830 +0000
+@@ -77,6 +77,15 @@
+     }
+ 
+     @Test
++    void complementsAWindowThatOpensInsideARange() {
++        RangeSet set = RangeSet.of(Range.of(0, 30), Range.of(40, 50));
++        assertEquals(List.of(Range.of(30, 35)), set.complement(Range.of(20, 35)).ranges());
++        assertEquals(List.of(Range.of(30, 40), Range.of(50, 60)), set.complement(Range.of(10, 60)).ranges());
++        assertTrue(set.complement(Range.of(5, 25)).isEmpty());
++        assertTrue(set.complement(Range.of(42, 48)).isEmpty());
++    }
++
++    @Test
+     void measuresAndSearches() {
+         RangeSet set = RangeSet.of(Range.of(0, 10), Range.of(20, 50));
+         assertEquals(0.8, RangeSets.coverage(set, Range.of(0, 50)), 1e-12);

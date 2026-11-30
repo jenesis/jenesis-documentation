@@ -1,0 +1,63 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-k40-cargo/planner/tests/planner.rs /home/user/work/runs/scale-k40-warm-cargo-sonnet-3/project/planner/tests/planner.rs
+--- /home/user/work/base/scale-k40-cargo/planner/tests/planner.rs	2026-11-29 21:03:34.511848935 +0000
++++ /home/user/work/runs/scale-k40-warm-cargo-sonnet-3/project/planner/tests/planner.rs	2026-11-30 14:04:41.525961939 +0000
+@@ -103,3 +103,21 @@
+         assert_eq!(occupied, booked);
+     }
+ }
++
++#[test]
++fn blocks_do_not_depend_on_booking_order() {
++    let mut planner = Planner::new(Calendar::new());
++    planner.calendar_mut().book("room", Range::of(600, 660)).unwrap();
++    planner.calendar_mut().book("room", Range::of(540, 600)).unwrap();
++    assert_eq!(vec![Range::of(540, 660)], planner.occupied_blocks("room", day()));
++    assert!(planner.is_occupied_throughout("room", Range::of(540, 660)));
++    assert!(planner.is_occupied_throughout("room", Range::of(590, 610)));
++    assert_eq!(Some(Range::of(540, 660)), planner.longest_occupied("room", day()));
++
++    planner.calendar_mut().book("room", Range::of(720, 780)).unwrap();
++    planner.calendar_mut().book("room", Range::of(660, 720)).unwrap();
++    assert_eq!(vec![Range::of(540, 780)], planner.occupied_blocks("room", day()));
++
++    planner.calendar_mut().book("hall", Range::of(780, 840)).unwrap();
++    assert_eq!(vec![Range::of(540, 840)], planner.occupied_blocks_of(&["room", "hall"], day()));
++}
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-k40-cargo/rangeset/src/range_set.rs /home/user/work/runs/scale-k40-warm-cargo-sonnet-3/project/rangeset/src/range_set.rs
+--- /home/user/work/base/scale-k40-cargo/rangeset/src/range_set.rs	2026-11-29 21:03:34.515505708 +0000
++++ /home/user/work/runs/scale-k40-warm-cargo-sonnet-3/project/rangeset/src/range_set.rs	2026-11-30 14:04:33.663995061 +0000
+@@ -102,7 +102,7 @@
+             return self.clone();
+         }
+         let from = bounds::lower(&self.ends, range.start());
+-        let to = bounds::lower(&self.starts, range.end());
++        let to = bounds::upper(&self.starts, range.end());
+         let mut start = range.start();
+         let mut end = range.end();
+         if from < to {
+@@ -157,7 +157,7 @@
+                 j += 1;
+             }
+             let count = new_starts.len();
+-            if count > 0 && start < new_ends[count - 1] {
++            if count > 0 && start <= new_ends[count - 1] {
+                 new_ends[count - 1] = new_ends[count - 1].max(end);
+             } else {
+                 new_starts.push(start);
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-k40-cargo/rangeset/tests/rangeset.rs /home/user/work/runs/scale-k40-warm-cargo-sonnet-3/project/rangeset/tests/rangeset.rs
+--- /home/user/work/base/scale-k40-cargo/rangeset/tests/rangeset.rs	2026-11-29 21:03:34.515934537 +0000
++++ /home/user/work/runs/scale-k40-warm-cargo-sonnet-3/project/rangeset/tests/rangeset.rs	2026-11-30 14:04:41.525961939 +0000
+@@ -97,3 +97,13 @@
+         }
+     }
+ }
++
++#[test]
++fn merges_touching_ranges_in_any_order() {
++    let set = RangeSet::of(&[Range::of(600, 660), Range::of(540, 600)]);
++    assert_eq!(vec![Range::of(540, 660)], set.ranges());
++    let a = RangeSet::of(&[Range::of(0, 10)]);
++    let b = RangeSet::of(&[Range::of(10, 20)]);
++    assert_eq!(vec![Range::of(0, 20)], a.union(&b).ranges());
++    assert_eq!(vec![Range::of(0, 20)], b.union(&a).ranges());
++}

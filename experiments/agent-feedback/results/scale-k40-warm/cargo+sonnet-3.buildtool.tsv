@@ -1,0 +1,1 @@
+cargo	1796047481.583	3.347	0	11465	test --offline -p kestrel-rangeset -p kestrel-planner -p kestrel-calendar -p kestrel-booking-courts -p kestrel-booking-desks -p kestrel-booking-labs -p kestrel-booking-rooms -p kestrel-booking-vehicles -p kestrel-report-courts -p kestrel-report-desks -p kestrel-report-labs -p kestrel-report-rooms -p kestrel-report-vehicles

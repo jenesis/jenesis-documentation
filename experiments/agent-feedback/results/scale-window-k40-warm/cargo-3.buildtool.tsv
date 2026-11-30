@@ -1,0 +1,9 @@
+cargo	1796050187.412	0.065	0	3500	tree --offline -i kestrel-rangeset -e normal,dev --prefix none
+cargo	1796050189.058	0.068	0	3500	tree --offline -i kestrel-rangeset -e normal,dev --prefix none
+cargo	1796050189.164	3.522	101	10682	test --offline -p kestrel-alloc-blocks -p kestrel-alloc-channels -p kestrel-alloc-ids -p kestrel-alloc-pages -p kestrel-alloc-ports -p kestrel-booking-courts -p kestrel-booking-desks -p kestrel-booking-labs -p kestrel-booking-rooms -p kestrel-booking-vehicles -p kestrel-calendar -p kestrel-planner -p kestrel-rangeset -p kestrel-report-courts -p kestrel-report-desks -p kestrel-report-labs -p kestrel-report-rooms -p kestrel-report-vehicles
+cargo	1796050194.560	0.180	101	2277	test --offline -p kestrel-calendar
+cargo	1796050198.204	0.079	0	3500	tree --offline -i kestrel-rangeset -e normal,dev --prefix none
+cargo	1796050198.314	1.419	101	9445	test --offline -p kestrel-alloc-blocks -p kestrel-alloc-channels -p kestrel-alloc-ids -p kestrel-alloc-pages -p kestrel-alloc-ports -p kestrel-booking-courts -p kestrel-booking-desks -p kestrel-booking-labs -p kestrel-booking-rooms -p kestrel-booking-vehicles -p kestrel-calendar -p kestrel-planner -p kestrel-rangeset -p kestrel-report-courts -p kestrel-report-desks -p kestrel-report-labs -p kestrel-report-rooms -p kestrel-report-vehicles
+cargo	1796050201.204	0.210	101	2386	test --offline -p kestrel-planner
+cargo	1796050204.550	0.071	0	3500	tree --offline -i kestrel-rangeset -e normal,dev --prefix none
+cargo	1796050204.653	2.321	0	14063	test --offline -p kestrel-alloc-blocks -p kestrel-alloc-channels -p kestrel-alloc-ids -p kestrel-alloc-pages -p kestrel-alloc-ports -p kestrel-booking-courts -p kestrel-booking-desks -p kestrel-booking-labs -p kestrel-booking-rooms -p kestrel-booking-vehicles -p kestrel-calendar -p kestrel-planner -p kestrel-rangeset -p kestrel-report-courts -p kestrel-report-desks -p kestrel-report-labs -p kestrel-report-rooms -p kestrel-report-vehicles

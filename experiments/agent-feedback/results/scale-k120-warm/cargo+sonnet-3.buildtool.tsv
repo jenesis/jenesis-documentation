@@ -1,0 +1,2 @@
+cargo	1796047676.791	1.519	0	3605	test -p kestrel-planner -p kestrel-rangeset -p kestrel-range -p kestrel-calendar
+cargo	1796047678.347	23.319	0	96708	test --workspace

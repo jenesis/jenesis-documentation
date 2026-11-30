@@ -1,0 +1,3 @@
+maven	1796047551.935	12.286	0	1832	-q -o test -pl rangeset -am
+maven	1796047571.788	1.471	1	1357	-q -o test -pl rangeset,calendar,planner,alloc-blocks,alloc-channels,alloc-ids,alloc-pages,alloc-ports,booking-courts,booking-desks,booking-labs,booking-rooms,booking-vehicles,report-courts,report-desks,report-labs,report-rooms,report-vehicles
+maven	1796047576.180	26.499	0	55532	-o test -pl rangeset,calendar,planner,alloc-blocks,alloc-channels,alloc-ids,alloc-pages,alloc-ports,booking-courts,booking-desks,booking-labs,booking-rooms,booking-vehicles,report-courts,report-desks,report-labs,report-rooms,report-vehicles -am

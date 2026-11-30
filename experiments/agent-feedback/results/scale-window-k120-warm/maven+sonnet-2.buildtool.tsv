@@ -1,0 +1,4 @@
+maven	1796052896.684	1.664	1	1357	-q -o test -pl rangeset,calendar,planner -amd
+maven	1796052900.209	25.196	1	58713	-o test -pl rangeset -am -amd
+maven	1796052929.994	24.944	1	60284	-o test -pl rangeset -am -amd
+maven	1796052958.565	65.649	0	142157	-o test -pl rangeset -am -amd

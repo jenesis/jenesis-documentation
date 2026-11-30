@@ -1,0 +1,47 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-k120-cargo/planner/tests/planner.rs /home/user/work/runs/scale-k120-warm-cargo-sonnet-3/project/planner/tests/planner.rs
+--- /home/user/work/base/scale-k120-cargo/planner/tests/planner.rs	2026-11-29 21:04:02.177004585 +0000
++++ /home/user/work/runs/scale-k120-warm-cargo-sonnet-3/project/planner/tests/planner.rs	2026-11-30 14:07:56.749973544 +0000
+@@ -103,3 +103,22 @@
+         assert_eq!(occupied, booked);
+     }
+ }
++
++#[test]
++fn blocks_do_not_depend_on_booking_order() {
++    let mut planner = Planner::new(Calendar::new());
++    planner.calendar_mut().book("room", Range::of(600, 660)).unwrap();
++    planner.calendar_mut().book("room", Range::of(540, 600)).unwrap();
++    assert_eq!(vec![Range::of(540, 660)], planner.occupied_blocks("room", day()));
++    assert!(planner.is_occupied_throughout("room", Range::of(590, 610)));
++    assert_eq!(Some(Range::of(540, 660)), planner.longest_occupied("room", day()));
++
++    planner.calendar_mut().book("lab", Range::of(540, 600)).unwrap();
++    planner.calendar_mut().book("lab", Range::of(660, 720)).unwrap();
++    planner.calendar_mut().book("lab", Range::of(600, 660)).unwrap();
++    assert_eq!(vec![Range::of(540, 720)], planner.occupied_blocks("lab", day()));
++
++    planner.calendar_mut().book("a", Range::of(540, 600)).unwrap();
++    planner.calendar_mut().book("b", Range::of(600, 660)).unwrap();
++    assert_eq!(vec![Range::of(540, 660)], planner.occupied_blocks_of(&["a", "b"], day()));
++}
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-k120-cargo/rangeset/src/range_set.rs /home/user/work/runs/scale-k120-warm-cargo-sonnet-3/project/rangeset/src/range_set.rs
+--- /home/user/work/base/scale-k120-cargo/rangeset/src/range_set.rs	2026-11-29 21:04:02.185504807 +0000
++++ /home/user/work/runs/scale-k120-warm-cargo-sonnet-3/project/rangeset/src/range_set.rs	2026-11-30 14:07:52.644288688 +0000
+@@ -102,7 +102,7 @@
+             return self.clone();
+         }
+         let from = bounds::lower(&self.ends, range.start());
+-        let to = bounds::lower(&self.starts, range.end());
++        let to = bounds::upper(&self.starts, range.end());
+         let mut start = range.start();
+         let mut end = range.end();
+         if from < to {
+@@ -157,7 +157,7 @@
+                 j += 1;
+             }
+             let count = new_starts.len();
+-            if count > 0 && start < new_ends[count - 1] {
++            if count > 0 && start <= new_ends[count - 1] {
+                 new_ends[count - 1] = new_ends[count - 1].max(end);
+             } else {
+                 new_starts.push(start);

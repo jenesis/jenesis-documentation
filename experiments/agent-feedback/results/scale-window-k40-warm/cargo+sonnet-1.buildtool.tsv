@@ -1,0 +1,10 @@
+cargo	1796051322.653	8.644	101	12021	test --workspace --offline
+cargo	1796051333.639	0.827	101	2277	test --offline -p kestrel-calendar
+cargo	1796051337.779	7.265	101	17556	test --workspace --offline
+cargo	1796051345.079	6.623	101	17442	test --workspace --offline
+cargo	1796051353.152	9.376	101	32708	test --workspace --offline --no-fail-fast
+cargo	1796051366.822	9.917	101	32820	test --workspace --offline --no-fail-fast
+cargo	1796051376.782	8.401	101	32708	test --workspace --offline --no-fail-fast
+cargo	1796051386.857	6.872	101	32708	test --workspace --offline --no-fail-fast
+cargo	1796051395.606	7.191	0	31150	test --workspace --offline --no-fail-fast
+cargo	1796051402.831	6.407	0	31038	test --workspace --offline --no-fail-fast

@@ -1,0 +1,5 @@
+maven	1796050600.829	1.873	1	1357	-q -o install -pl rangeset -amd
+maven	1796050605.436	24.684	1	65871	-o verify -pl rangeset -am -amd
+maven	1796050630.159	21.834	1	59770	-o verify -pl rangeset -am -amd
+maven	1796050658.518	24.060	1	61954	-o verify -pl rangeset -am -amd
+maven	1796050688.841	66.335	0	159462	-o verify -pl rangeset -am -amd

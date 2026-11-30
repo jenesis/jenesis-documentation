@@ -1,0 +1,75 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-window-k120-jenesis/calendar-test/kestrel/calendar/test/CalendarTest.java /home/user/work/runs/scale-window-k120-warm-jenesis-3/project/calendar-test/kestrel/calendar/test/CalendarTest.java
+--- /home/user/work/base/scale-window-k120-jenesis/calendar-test/kestrel/calendar/test/CalendarTest.java	2026-11-30 12:09:47.128127717 +0000
++++ /home/user/work/runs/scale-window-k120-warm-jenesis-3/project/calendar-test/kestrel/calendar/test/CalendarTest.java	2026-11-30 15:02:55.279289205 +0000
+@@ -61,7 +61,7 @@
+         assertEquals(List.of(Range.of(480, 540), Range.of(600, 720), Range.of(780, 1020)),
+                 calendar.free("room", Range.of(480, 1020)).ranges());
+         assertEquals(List.of(Range.of(480, 1020)), calendar.free("hall", Range.of(480, 1020)).ranges());
+-        assertEquals(150, calendar.free("room", Range.of(570, 750)).totalLength());
++        assertEquals(120, calendar.free("room", Range.of(570, 750)).totalLength());
+     }
+ 
+     @Test
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-window-k120-jenesis/planner-test/kestrel/planner/test/PlannerTest.java /home/user/work/runs/scale-window-k120-warm-jenesis-3/project/planner-test/kestrel/planner/test/PlannerTest.java
+--- /home/user/work/base/scale-window-k120-jenesis/planner-test/kestrel/planner/test/PlannerTest.java	2026-11-30 12:09:47.136787579 +0000
++++ /home/user/work/runs/scale-window-k120-warm-jenesis-3/project/planner-test/kestrel/planner/test/PlannerTest.java	2026-11-30 15:01:55.185416692 +0000
+@@ -71,7 +71,7 @@
+         assertEquals(Range.of(720, 765), planner.earliestSlot(request).orElseThrow());
+         assertEquals(Range.of(660, 690),
+                 planner.earliestSlot(new SlotRequest(List.of("room", "projector", "alice"), 30, DAY)).orElseThrow());
+-        assertEquals(600, planner.earliestSlot(
++        assertEquals(660, planner.earliestSlot(
+                 new SlotRequest(List.of("projector", "alice"), 20, Range.of(600, 1080))).orElseThrow().start());
+         assertTrue(planner.earliestSlot(new SlotRequest(List.of("room"), 500, DAY)).isEmpty());
+         assertThrows(IllegalArgumentException.class, () -> new SlotRequest(List.of(), 30, DAY));
+@@ -79,6 +79,26 @@
+     }
+ 
+     @Test
++    void doesNotOfferASlotInABookingRunningWhenTheWindowOpens() {
++        Calendar calendar = new Calendar();
++        Planner planner = new Planner(calendar);
++        calendar.book("room", Range.of(480, 570));
++        SlotRequest late = new SlotRequest(List.of("room", "alice"), 30, Range.of(540, 720));
++        assertEquals(Range.of(570, 600), planner.earliestSlot(late).orElseThrow());
++        assertEquals(planner.earliestSlot(new SlotRequest(List.of("room", "alice"), 30, Range.of(480, 720))),
++                planner.earliestSlot(late));
++        assertEquals(2, planner.reserveEarliest(late).size());
++
++        calendar.book("hall", Range.of(500, 560));
++        calendar.book("attic", Range.of(520, 590));
++        assertEquals(Range.of(590, 600), planner.earliestSlot(
++                new SlotRequest(List.of("hall", "attic"), 10, Range.of(540, 700))).orElseThrow());
++
++        calendar.book("cellar", Range.of(480, 720));
++        assertTrue(planner.earliestSlot(new SlotRequest(List.of("cellar"), 10, Range.of(540, 660))).isEmpty());
++    }
++
++    @Test
+     void reservesOnEveryResource() {
+         Calendar calendar = new Calendar();
+         Planner planner = new Planner(calendar);
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-window-k120-jenesis/rangeset/kestrel/rangeset/RangeSet.java /home/user/work/runs/scale-window-k120-warm-jenesis-3/project/rangeset/kestrel/rangeset/RangeSet.java
+--- /home/user/work/base/scale-window-k120-jenesis/rangeset/kestrel/rangeset/RangeSet.java	2026-11-30 12:09:47.138884363 +0000
++++ /home/user/work/runs/scale-window-k120-warm-jenesis-3/project/rangeset/kestrel/rangeset/RangeSet.java	2026-11-30 15:01:33.468944636 +0000
+@@ -207,7 +207,7 @@
+         long[] newEnds = new long[newStarts.length];
+         int count = 0;
+         long cursor = window.start();
+-        for (int i = Bounds.lower(starts, window.start()); i < starts.length && starts[i] < window.end(); i++) {
++        for (int i = Bounds.upper(ends, window.start()); i < starts.length && starts[i] < window.end(); i++) {
+             if (cursor < starts[i]) {
+                 newStarts[count] = cursor;
+                 newEnds[count++] = starts[i];
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-window-k120-jenesis/rangeset-test/kestrel/rangeset/test/RangeSetTest.java /home/user/work/runs/scale-window-k120-warm-jenesis-3/project/rangeset-test/kestrel/rangeset/test/RangeSetTest.java
+--- /home/user/work/base/scale-window-k120-jenesis/rangeset-test/kestrel/rangeset/test/RangeSetTest.java	2026-11-30 12:09:47.138784722 +0000
++++ /home/user/work/runs/scale-window-k120-warm-jenesis-3/project/rangeset-test/kestrel/rangeset/test/RangeSetTest.java	2026-11-30 15:01:43.505451743 +0000
+@@ -72,6 +72,8 @@
+         assertEquals(List.of(Range.of(5, 10), Range.of(20, 22)), first.intersection(second).ranges());
+         assertEquals(List.of(Range.of(0, 5), Range.of(22, 30)), first.difference(second).ranges());
+         assertEquals(List.of(Range.of(10, 20), Range.of(30, 35)), first.complement(Range.of(0, 35)).ranges());
++        assertEquals(List.of(Range.of(10, 20)), first.complement(Range.of(5, 25)).ranges());
++        assertEquals(List.of(), RangeSet.of(Range.of(0, 100)).complement(Range.of(10, 20)).ranges());
+         assertEquals(first.union(second), RangeSets.unionAll(List.of(first, second)));
+         assertEquals(first.intersection(second), RangeSets.intersectionAll(List.of(first, second)));
+     }
