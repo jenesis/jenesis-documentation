@@ -148,11 +148,12 @@ transcripts and consistent with the logs.
   `-pl rangeset -am -amd` or a module list in every multi-module session; Sonnet ran the whole reactor
   (`mvn -o test`) in all nine and narrowed only a first call in two. With Cargo, Opus passed `-p` lists in 8 of
   9 multi-module sessions, computing dependents with `grep` or `cargo tree`; Sonnet ran `cargo test --workspace`
-  in 7 of 9. This is the main reason Sonnet's Maven sessions at K=120 are slower than Opus's (224 against 113
+  in 8 of 9. This is the main reason Sonnet's Maven sessions at K=120 are slower than Opus's (224 against 113
   seconds in the tool).
 - **Checked: narrowing saves less as K grows here**, because 49 of the 120 modules depend on `rangeset`. A
   Maven run scoped to them took 50 to 75 seconds against 94 to 130 for the whole reactor.
-- **Checked: Maven sessions often ran the test goal more than once on unchanged code** - 15 of 24 sessions.
+- **Checked: Maven sessions often ran the test goal twice or more with a passing result** - 16 of 24 sessions,
+  mostly on unchanged code.
   Likely reason, seen in the transcripts read: a first run with `-q` prints nothing on success, or its output is
   filtered with `grep`, and the agent runs the goal again to see test counts or a different filter. At K=1 a
   repeat costs 3 seconds; at K=120 it costs 50 to 105.
