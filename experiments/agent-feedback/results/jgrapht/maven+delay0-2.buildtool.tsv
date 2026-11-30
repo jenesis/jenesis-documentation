@@ -1,0 +1,2 @@
+maven	1796006007.259	13.344	0	662	-q -o test -Dtest=HowardMinimumMeanCycleTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1796006026.330	313.773	1	94105	-o verify
