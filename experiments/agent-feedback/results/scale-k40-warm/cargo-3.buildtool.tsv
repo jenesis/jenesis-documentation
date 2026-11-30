@@ -1,0 +1,3 @@
+cargo	1796042772.818	0.066	0	3262	tree --offline -i kestrel-rangeset -e normal,dev --prefix none
+cargo	1796042774.488	0.064	0	3262	tree --offline -i kestrel-rangeset -e normal,dev --prefix none
+cargo	1796042774.586	4.516	0	15877	test --offline -p kestrel-alloc-blocks -p kestrel-alloc-channels -p kestrel-alloc-ids -p kestrel-alloc-pages -p kestrel-alloc-ports -p kestrel-booking-courts -p kestrel-booking-desks -p kestrel-booking-labs -p kestrel-booking-rooms -p kestrel-booking-vehicles -p kestrel-calendar -p kestrel-planner -p kestrel-rangeset -p kestrel-report-courts -p kestrel-report-desks -p kestrel-report-labs -p kestrel-report-rooms -p kestrel-report-vehicles
