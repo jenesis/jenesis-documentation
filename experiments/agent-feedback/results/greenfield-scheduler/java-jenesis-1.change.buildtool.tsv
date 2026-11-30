@@ -1,0 +1,2 @@
+jenesis	1796042035.912	10.983	0	113	-Djenesis.print.progress=false -Djenesis.test.summary build/jenesis/Make.java
+jenesis	1796042054.361	1.393	0	0	-Djenesis.print.progress=false -Djenesis.test.skip=true build/jenesis/Make.java
