@@ -1,0 +1,52 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-k1-cargo/src/rangeset/range_set.rs /home/user/work/runs/scale-k1-cargo-3/project/src/rangeset/range_set.rs
+--- /home/user/work/base/scale-k1-cargo/src/rangeset/range_set.rs	2026-11-29 21:03:22.086348810 +0000
++++ /home/user/work/runs/scale-k1-cargo-3/project/src/rangeset/range_set.rs	2026-11-30 06:07:29.523775840 +0000
+@@ -102,7 +102,7 @@
+             return self.clone();
+         }
+         let from = bounds::lower(&self.ends, range.start());
+-        let to = bounds::lower(&self.starts, range.end());
++        let to = bounds::upper(&self.starts, range.end());
+         let mut start = range.start();
+         let mut end = range.end();
+         if from < to {
+@@ -157,7 +157,7 @@
+                 j += 1;
+             }
+             let count = new_starts.len();
+-            if count > 0 && start < new_ends[count - 1] {
++            if count > 0 && start <= new_ends[count - 1] {
+                 new_ends[count - 1] = new_ends[count - 1].max(end);
+             } else {
+                 new_starts.push(start);
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-k1-cargo/tests/planner.rs /home/user/work/runs/scale-k1-cargo-3/project/tests/planner.rs
+--- /home/user/work/base/scale-k1-cargo/tests/planner.rs	2026-11-29 21:03:22.087122703 +0000
++++ /home/user/work/runs/scale-k1-cargo-3/project/tests/planner.rs	2026-11-30 06:07:29.523775840 +0000
+@@ -103,3 +103,27 @@
+         assert_eq!(occupied, booked);
+     }
+ }
++
++#[test]
++fn joins_adjacent_bookings_whatever_the_order() {
++    let mut later_first = Planner::new(Calendar::new());
++    later_first.calendar_mut().book("room", Range::of(600, 660)).unwrap();
++    later_first.calendar_mut().book("room", Range::of(540, 600)).unwrap();
++    assert_eq!(vec![Range::of(540, 660)], later_first.occupied_blocks("room", day()));
++    assert!(later_first.is_occupied_throughout("room", Range::of(540, 660)));
++    assert!(later_first.is_occupied_throughout("room", Range::of(590, 610)));
++    assert_eq!(Some(Range::of(540, 660)), later_first.longest_occupied("room", day()));
++
++    let mut gap_filled = Planner::new(Calendar::new());
++    gap_filled.calendar_mut().book("room", Range::of(540, 600)).unwrap();
++    gap_filled.calendar_mut().book("room", Range::of(660, 720)).unwrap();
++    gap_filled.calendar_mut().book("room", Range::of(600, 660)).unwrap();
++    assert_eq!(vec![Range::of(540, 720)], gap_filled.occupied_blocks("room", day()));
++    assert_eq!(1, gap_filled.occupancy("room", day()).blocks().len());
++
++    let mut together = Planner::new(Calendar::new());
++    together.calendar_mut().book("room", Range::of(540, 600)).unwrap();
++    together.calendar_mut().book("hall", Range::of(600, 660)).unwrap();
++    assert_eq!(vec![Range::of(540, 660)], together.occupied_blocks_of(&["room", "hall"], day()));
++    assert_eq!(vec![Range::of(540, 660)], together.occupied_blocks_of(&["hall", "room"], day()));
++}

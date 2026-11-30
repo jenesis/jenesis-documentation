@@ -1,0 +1,42 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-k1-cargo/src/rangeset/range_set.rs /home/user/work/runs/scale-k1-cargo-sonnet-3/project/src/rangeset/range_set.rs
+--- /home/user/work/base/scale-k1-cargo/src/rangeset/range_set.rs	2026-11-29 21:03:22.086348810 +0000
++++ /home/user/work/runs/scale-k1-cargo-sonnet-3/project/src/rangeset/range_set.rs	2026-11-30 07:02:55.801881312 +0000
+@@ -102,7 +102,7 @@
+             return self.clone();
+         }
+         let from = bounds::lower(&self.ends, range.start());
+-        let to = bounds::lower(&self.starts, range.end());
++        let to = bounds::upper(&self.starts, range.end());
+         let mut start = range.start();
+         let mut end = range.end();
+         if from < to {
+@@ -157,7 +157,7 @@
+                 j += 1;
+             }
+             let count = new_starts.len();
+-            if count > 0 && start < new_ends[count - 1] {
++            if count > 0 && start <= new_ends[count - 1] {
+                 new_ends[count - 1] = new_ends[count - 1].max(end);
+             } else {
+                 new_starts.push(start);
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-k1-cargo/tests/rangeset.rs /home/user/work/runs/scale-k1-cargo-sonnet-3/project/tests/rangeset.rs
+--- /home/user/work/base/scale-k1-cargo/tests/rangeset.rs	2026-11-29 21:03:22.087357561 +0000
++++ /home/user/work/runs/scale-k1-cargo-sonnet-3/project/tests/rangeset.rs	2026-11-30 07:02:55.801881312 +0000
+@@ -97,3 +97,17 @@
+         }
+     }
+ }
++
++#[test]
++fn adjacent_ranges_merge_in_any_order() {
++    use kestrel::range::Range;
++    use kestrel::rangeset::RangeSet;
++    let a = RangeSet::empty().add(Range::new(600, 660)).add(Range::new(540, 600));
++    let b = RangeSet::empty().add(Range::new(540, 600)).add(Range::new(600, 660));
++    assert_eq!(a, b);
++    assert_eq!(a.size(), 1);
++    let c = RangeSet::of(&[Range::new(540, 600), Range::new(660, 720)]).add(Range::new(600, 660));
++    assert_eq!(c.ranges(), vec![Range::new(540, 720)]);
++    let u = RangeSet::of(&[Range::new(540, 600)]).union(&RangeSet::of(&[Range::new(600, 660)]));
++    assert_eq!(u.ranges(), vec![Range::new(540, 660)]);
++}

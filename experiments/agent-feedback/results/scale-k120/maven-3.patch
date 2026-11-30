@@ -1,0 +1,75 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-k120-maven/planner/src/test/java/kestrel/planner/test/PlannerTest.java /home/user/work/runs/scale-k120-maven-3/project/planner/src/test/java/kestrel/planner/test/PlannerTest.java
+--- /home/user/work/base/scale-k120-maven/planner/src/test/java/kestrel/planner/test/PlannerTest.java	2026-11-29 19:28:23.892045381 +0000
++++ /home/user/work/runs/scale-k120-maven-3/project/planner/src/test/java/kestrel/planner/test/PlannerTest.java	2026-11-30 06:29:40.577187185 +0000
+@@ -34,6 +34,29 @@
+     }
+ 
+     @Test
++    void joinsBookingsThatFollowOneAnotherWhateverTheOrder() {
++        Calendar calendar = new Calendar();
++        Planner planner = new Planner(calendar);
++        calendar.book("room", Range.of(600, 660));
++        calendar.book("room", Range.of(540, 600));
++        assertEquals(List.of(Range.of(540, 660)), planner.occupiedBlocks("room", DAY));
++        assertTrue(planner.isOccupiedThroughout("room", Range.of(540, 660)));
++        assertTrue(planner.isOccupiedThroughout("room", Range.of(590, 610)));
++        assertEquals(Range.of(540, 660), planner.longestOccupied("room", DAY).orElseThrow());
++        assertEquals(1, planner.occupancy("room", DAY).blocks().size());
++
++        calendar.book("hall", Range.of(540, 600));
++        calendar.book("hall", Range.of(660, 720));
++        calendar.book("hall", Range.of(600, 660));
++        assertEquals(List.of(Range.of(540, 720)), planner.occupiedBlocks("hall", DAY));
++
++        calendar.book("desk", Range.of(540, 600));
++        calendar.book("shed", Range.of(600, 660));
++        assertEquals(List.of(Range.of(540, 660)), planner.occupiedBlocks(List.of("desk", "shed"), DAY));
++        assertEquals(List.of(Range.of(540, 660)), planner.occupiedBlocks(List.of("shed", "desk"), DAY));
++    }
++
++    @Test
+     void reportsTheBlocksOfSeveralResourcesTogether() {
+         Calendar calendar = new Calendar();
+         Planner planner = new Planner(calendar);
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-k120-maven/rangeset/src/main/java/kestrel/rangeset/RangeSet.java /home/user/work/runs/scale-k120-maven-3/project/rangeset/src/main/java/kestrel/rangeset/RangeSet.java
+--- /home/user/work/base/scale-k120-maven/rangeset/src/main/java/kestrel/rangeset/RangeSet.java	2026-11-29 19:28:23.901287263 +0000
++++ /home/user/work/runs/scale-k120-maven-3/project/rangeset/src/main/java/kestrel/rangeset/RangeSet.java	2026-11-30 06:29:32.310950235 +0000
+@@ -108,7 +108,7 @@
+             return this;
+         }
+         int from = Bounds.lower(ends, range.start());
+-        int to = Bounds.lower(starts, range.end());
++        int to = Bounds.upper(starts, range.end());
+         long start = range.start();
+         long end = range.end();
+         if (from < to) {
+@@ -160,7 +160,7 @@
+             boolean mine = j == other.starts.length || i < starts.length && starts[i] <= other.starts[j];
+             long start = mine ? starts[i] : other.starts[j];
+             long end = mine ? ends[i++] : other.ends[j++];
+-            if (count > 0 && start < newEnds[count - 1]) {
++            if (count > 0 && start <= newEnds[count - 1]) {
+                 newEnds[count - 1] = Math.max(newEnds[count - 1], end);
+             } else {
+                 newStarts[count] = start;
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-k120-maven/rangeset/src/test/java/kestrel/rangeset/test/RangeSetTest.java /home/user/work/runs/scale-k120-maven-3/project/rangeset/src/test/java/kestrel/rangeset/test/RangeSetTest.java
+--- /home/user/work/base/scale-k120-maven/rangeset/src/test/java/kestrel/rangeset/test/RangeSetTest.java	2026-11-29 19:28:23.901798889 +0000
++++ /home/user/work/runs/scale-k120-maven-3/project/rangeset/src/test/java/kestrel/rangeset/test/RangeSetTest.java	2026-11-30 06:29:40.577041586 +0000
+@@ -42,6 +42,17 @@
+     }
+ 
+     @Test
++    void mergesTouchingRangesWhateverTheOrder() {
++        assertEquals(List.of(Range.of(540, 660)), RangeSet.of(Range.of(600, 660), Range.of(540, 600)).ranges());
++        assertEquals(List.of(Range.of(540, 720)),
++                RangeSet.of(Range.of(540, 600), Range.of(660, 720), Range.of(600, 660)).ranges());
++        assertEquals(List.of(Range.of(540, 660)),
++                RangeSet.of(Range.of(540, 600)).union(RangeSet.of(Range.of(600, 660))).ranges());
++        assertEquals(List.of(Range.of(540, 660)),
++                RangeSet.of(Range.of(600, 660)).union(RangeSet.of(Range.of(540, 600))).ranges());
++    }
++
++    @Test
+     void removesFromTheMiddleAndTheEdges() {
+         RangeSet set = RangeSet.of(Range.of(0, 10), Range.of(20, 30));
+         assertEquals(List.of(Range.of(0, 3), Range.of(6, 10), Range.of(20, 30)), set.remove(Range.of(3, 6)).ranges());

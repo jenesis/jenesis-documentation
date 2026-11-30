@@ -1,0 +1,3 @@
+maven	1796020643.488	2.444	0	545	-q -o dependency:tree -pl rangeset
+maven	1796020649.422	40.525	0	5225	-q -o test
+maven	1796020692.632	35.914	0	78106	-o test

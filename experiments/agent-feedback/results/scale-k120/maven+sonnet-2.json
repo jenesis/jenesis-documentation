@@ -1,0 +1,33 @@
+{
+  "task": "scale-k120",
+  "arm": "maven+sonnet",
+  "attempt": 2,
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "instructions": "3",
+  "engine": "d96f187",
+  "passed": true,
+  "agent_ended": "success",
+  "wall_seconds": 154.6,
+  "build_seconds": 125.7,
+  "build_invocations": 1,
+  "build_failures": 0,
+  "build_output_bytes": 14585,
+  "turns": null,
+  "agent_results": 2,
+  "cost_usd": 0.17602810000000002,
+  "input_tokens": 26,
+  "cache_write_tokens": 23406,
+  "cache_read_tokens": 535321,
+  "output_tokens": 2882,
+  "prompt_bytes": 2277,
+  "agents_bytes": 198,
+  "modules": 120,
+  "tool": "maven",
+  "timed_out": false,
+  "limit_seconds": 3600,
+  "files_changed": [
+    "planner/src/test/java/kestrel/planner/test/PlannerTest.java",
+    "rangeset/src/main/java/kestrel/rangeset/RangeSet.java"
+  ]
+}

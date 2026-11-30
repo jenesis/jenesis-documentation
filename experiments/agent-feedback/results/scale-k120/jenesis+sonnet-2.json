@@ -1,0 +1,33 @@
+{
+  "task": "scale-k120",
+  "arm": "jenesis+sonnet",
+  "attempt": 2,
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "instructions": "3",
+  "engine": "d96f187",
+  "passed": true,
+  "agent_ended": "success",
+  "wall_seconds": 114.9,
+  "build_seconds": 88.2,
+  "build_invocations": 2,
+  "build_failures": 0,
+  "build_output_bytes": 15315,
+  "turns": 11,
+  "agent_results": 1,
+  "cost_usd": 0.14749759999999998,
+  "input_tokens": 20,
+  "cache_write_tokens": 19884,
+  "cache_read_tokens": 429016,
+  "output_tokens": 2502,
+  "prompt_bytes": 6153,
+  "agents_bytes": 474,
+  "modules": 120,
+  "tool": "jenesis",
+  "timed_out": false,
+  "limit_seconds": 3600,
+  "files_changed": [
+    "rangeset-test/kestrel/rangeset/test/RangeSetTest.java",
+    "rangeset/kestrel/rangeset/RangeSet.java"
+  ]
+}

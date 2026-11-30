@@ -1,0 +1,78 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-k8-maven/planner/src/test/java/kestrel/planner/test/PlannerTest.java /home/user/work/runs/scale-k8-maven-3/project/planner/src/test/java/kestrel/planner/test/PlannerTest.java
+--- /home/user/work/base/scale-k8-maven/planner/src/test/java/kestrel/planner/test/PlannerTest.java	2026-11-29 19:20:35.923362137 +0000
++++ /home/user/work/runs/scale-k8-maven-3/project/planner/src/test/java/kestrel/planner/test/PlannerTest.java	2026-11-30 06:09:36.664908736 +0000
+@@ -19,6 +19,34 @@
+     private static final Range DAY = Range.of(480, 1080);
+ 
+     @Test
++    void joinsBookingsThatTouchWhicheverWasMadeFirst() {
++        Calendar calendar = new Calendar();
++        Planner planner = new Planner(calendar);
++        calendar.book("room", Range.of(600, 660));
++        calendar.book("room", Range.of(540, 600));
++        assertEquals(List.of(Range.of(540, 660)), planner.occupiedBlocks("room", DAY));
++        assertTrue(planner.isOccupiedThroughout("room", Range.of(540, 660)));
++        assertTrue(planner.isOccupiedThroughout("room", Range.of(590, 610)));
++        assertEquals(Range.of(540, 660), planner.longestOccupied("room", DAY).orElseThrow());
++
++        calendar.book("hall", Range.of(540, 600));
++        calendar.book("hall", Range.of(660, 720));
++        calendar.book("hall", Range.of(600, 660));
++        assertEquals(List.of(Range.of(540, 720)), planner.occupiedBlocks("hall", DAY));
++        assertEquals(1, planner.occupancy("hall", DAY).blocks().size());
++    }
++
++    @Test
++    void joinsTouchingBlocksOfSeveralResources() {
++        Calendar calendar = new Calendar();
++        Planner planner = new Planner(calendar);
++        calendar.book("room", Range.of(540, 600));
++        calendar.book("hall", Range.of(600, 660));
++        assertEquals(List.of(Range.of(540, 660)), planner.occupiedBlocks(List.of("room", "hall"), DAY));
++        assertEquals(List.of(Range.of(540, 660)), planner.occupiedBlocks(List.of("hall", "room"), DAY));
++    }
++
++    @Test
+     void reportsTheBlocksOfUse() {
+         Calendar calendar = new Calendar();
+         Planner planner = new Planner(calendar);
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-k8-maven/rangeset/src/main/java/kestrel/rangeset/RangeSet.java /home/user/work/runs/scale-k8-maven-3/project/rangeset/src/main/java/kestrel/rangeset/RangeSet.java
+--- /home/user/work/base/scale-k8-maven/rangeset/src/main/java/kestrel/rangeset/RangeSet.java	2026-11-29 19:20:35.923715669 +0000
++++ /home/user/work/runs/scale-k8-maven-3/project/rangeset/src/main/java/kestrel/rangeset/RangeSet.java	2026-11-30 06:09:30.133222804 +0000
+@@ -108,7 +108,7 @@
+             return this;
+         }
+         int from = Bounds.lower(ends, range.start());
+-        int to = Bounds.lower(starts, range.end());
++        int to = Bounds.upper(starts, range.end());
+         long start = range.start();
+         long end = range.end();
+         if (from < to) {
+@@ -160,7 +160,7 @@
+             boolean mine = j == other.starts.length || i < starts.length && starts[i] <= other.starts[j];
+             long start = mine ? starts[i] : other.starts[j];
+             long end = mine ? ends[i++] : other.ends[j++];
+-            if (count > 0 && start < newEnds[count - 1]) {
++            if (count > 0 && start <= newEnds[count - 1]) {
+                 newEnds[count - 1] = Math.max(newEnds[count - 1], end);
+             } else {
+                 newStarts[count] = start;
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-k8-maven/rangeset/src/test/java/kestrel/rangeset/test/RangeSetTest.java /home/user/work/runs/scale-k8-maven-3/project/rangeset/src/test/java/kestrel/rangeset/test/RangeSetTest.java
+--- /home/user/work/base/scale-k8-maven/rangeset/src/test/java/kestrel/rangeset/test/RangeSetTest.java	2026-11-29 19:20:35.923844544 +0000
++++ /home/user/work/runs/scale-k8-maven-3/project/rangeset/src/test/java/kestrel/rangeset/test/RangeSetTest.java	2026-11-30 06:09:41.090167807 +0000
+@@ -25,6 +25,15 @@
+     }
+ 
+     @Test
++    void joinsTouchingRangesInAnyOrder() {
++        assertEquals(List.of(Range.of(0, 10)), RangeSet.of(Range.of(5, 10), Range.of(0, 5)).ranges());
++        assertEquals(List.of(Range.of(0, 15)),
++                RangeSet.of(Range.of(0, 5), Range.of(10, 15), Range.of(5, 10)).ranges());
++        assertEquals(RangeSet.of(Range.of(0, 10)), RangeSet.of(Range.of(0, 5)).union(RangeSet.of(Range.of(5, 10))));
++        assertEquals(RangeSet.of(Range.of(0, 10)), RangeSet.of(Range.of(5, 10)).union(RangeSet.of(Range.of(0, 5))));
++    }
++
++    @Test
+     void mergesOverlappingRanges() {
+         RangeSet set = RangeSet.of(Range.of(0, 5), Range.of(10, 15), Range.of(20, 25));
+         assertEquals(List.of(Range.of(0, 5), Range.of(8, 17), Range.of(20, 25)), set.add(Range.of(8, 17)).ranges());

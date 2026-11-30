@@ -1,0 +1,48 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-k1-jenesis/kestrel/kestrel/rangeset/RangeSet.java /home/user/work/runs/scale-k1-jenesis-sonnet-3/project/kestrel/kestrel/rangeset/RangeSet.java
+--- /home/user/work/base/scale-k1-jenesis/kestrel/kestrel/rangeset/RangeSet.java	2026-11-29 19:24:58.191749862 +0000
++++ /home/user/work/runs/scale-k1-jenesis-sonnet-3/project/kestrel/kestrel/rangeset/RangeSet.java	2026-11-30 07:03:51.071407593 +0000
+@@ -108,7 +108,7 @@
+             return this;
+         }
+         int from = Bounds.lower(ends, range.start());
+-        int to = Bounds.lower(starts, range.end());
++        int to = Bounds.upper(starts, range.end());
+         long start = range.start();
+         long end = range.end();
+         if (from < to) {
+@@ -160,7 +160,7 @@
+             boolean mine = j == other.starts.length || i < starts.length && starts[i] <= other.starts[j];
+             long start = mine ? starts[i] : other.starts[j];
+             long end = mine ? ends[i++] : other.ends[j++];
+-            if (count > 0 && start < newEnds[count - 1]) {
++            if (count > 0 && start <= newEnds[count - 1]) {
+                 newEnds[count - 1] = Math.max(newEnds[count - 1], end);
+             } else {
+                 newStarts[count] = start;
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-k1-jenesis/kestrel-test/kestrel/planner/test/PlannerTest.java /home/user/work/runs/scale-k1-jenesis-sonnet-3/project/kestrel-test/kestrel/planner/test/PlannerTest.java
+--- /home/user/work/base/scale-k1-jenesis/kestrel-test/kestrel/planner/test/PlannerTest.java	2026-11-29 19:24:58.190586960 +0000
++++ /home/user/work/runs/scale-k1-jenesis-sonnet-3/project/kestrel-test/kestrel/planner/test/PlannerTest.java	2026-11-30 07:03:55.134249689 +0000
+@@ -110,4 +110,23 @@
+             assertEquals(occupied, calendar.bookings(person).stream().mapToLong(b -> b.interval().length()).sum());
+         }
+     }
++
++    @Test
++    void touchingBookingsFormOneBlockInAnyOrder() {
++        Calendar calendar = new Calendar();
++        Planner planner = new Planner(calendar);
++        calendar.book("room", Range.of(600, 660));
++        calendar.book("room", Range.of(540, 600));
++        assertEquals(List.of(Range.of(540, 660)), planner.occupiedBlocks("room", DAY));
++        assertTrue(planner.isOccupiedThroughout("room", Range.of(540, 660)));
++        assertTrue(planner.isOccupiedThroughout("room", Range.of(590, 610)));
++        assertEquals(Range.of(540, 660), planner.longestOccupied("room", DAY).orElseThrow());
++        calendar.book("gap", Range.of(540, 600));
++        calendar.book("gap", Range.of(660, 720));
++        calendar.book("gap", Range.of(600, 660));
++        assertEquals(List.of(Range.of(540, 720)), planner.occupiedBlocks("gap", DAY));
++        calendar.book("a", Range.of(540, 600));
++        calendar.book("b", Range.of(600, 660));
++        assertEquals(List.of(Range.of(540, 660)), planner.occupiedBlocks(List.of("a", "b"), DAY));
++    }
+ }
