@@ -46,6 +46,16 @@ suite didn't actually run."). In runs 1 to 3 a Monitor outlived the final answer
 5 armed none and took 442 and 459 seconds. Hashing is not the cost: the log shows "Project inputs calculated in 36
 ms".
 
+*Checked by a reproduction without an agent* (`maven-build-cache-extension` 1.2.0, defaults, offline): in
+`wicket-util`, `mvn test -Dtest=FilesTest -Dsurefire.failIfNoSpecifiedTests=false` ran 6 tests and saved an entry;
+the following `mvn test` restored it ("Skipping plugin execution (cached): surefire:test"), ran no test and printed
+BUILD SUCCESS in 3 seconds; with `-Dmaven.build.cache.enabled=false` the same command ran 218 tests. The cache key
+does not include `-Dtest`, so the filtered run's result stands in for the full one. On Guava, `mvn test -DskipTests
+-pl guava,guava-testlib` twice, with one line appended to a source of `guava-testlib` between them: the second run
+restored `guava` from its entry and failed on `guava-testlib` with "Could not find artifact
+com.google.guava:guava:jar:999.0.0-HEAD-jre-SNAPSHOT"; with the cache off it passes. An entry made by the `test`
+phase holds no jar, and the restored module gives its dependent nothing to compile against.
+
 **Parallel Maven is not slower on Guava by a mechanism of its own** (1,449 and 2,101 seconds against 937).
 *Checked.* `-T 1C` leaves the full run at 630 to 694 seconds against 606 to 760, as nearly all tests sit in
 `guava-tests`. All four runs paid for the full suite more than once: runs 1 and 4 were killed at the ten minute
