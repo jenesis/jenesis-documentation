@@ -125,3 +125,44 @@ arms) against 7 to 10 ms in the others, and why Fable's Rust service is the slow
   they show.
 - One run per cell: the explanations above are about these twelve services, not about what a model does on
   average.
+
+## Delayed builds: what a slow build costs an agent
+
+54 runs, three per cell, every build call delayed by 0, 30 or 120 seconds. The full report with transcript
+evidence is `results/delay-ONE.md`.
+
+- **The delay is paid once per call and nothing else changes, below two minutes.** With Jenesis the agent's time
+  outside the build tool is 82, 95 and 91 seconds at the three delays. The agent does not think longer, read more
+  or build less often: the first build starts about a minute into the run in every cell, and the number of calls
+  is the same (2.7 to 3.6 per run).
+- **Why cost rises at 120 seconds and not at 30.** A shell call that names no timeout is moved to the background
+  after 120 seconds. The agent then ends its turn and is woken by a notification, and most add a poll or a
+  watcher. Every wake is a request that reads the whole conversation from the cache, so requests rise from 13.8
+  to 18.9 (Jenesis) and from 18.7 to 24.4 (Maven) and cost by about 30 per cent. The limit is the agent's, not
+  the build tool's: any build over two minutes meets it without an injected delay.
+- **Why the Maven arm spreads so widely.** All ten runs with more than a minute of idle time that no build call
+  covers are Maven runs, and they occur without a delay too. Four kept a watcher on the build log that held the
+  session open for up to ten minutes after the final answer. Three ran Guava's whole test suite, about 680
+  seconds with Maven, into the shell's ten minute limit and started it again; the Jenesis build of the same
+  project stays under the limit at 560 to 580 seconds. Two had written a test that blocks instead of failing and
+  waited in the background for a limit to end it. One polled with a `pgrep` that matched its own command line.
+- **What this says about the other tables.** `wall_seconds` includes time after the final answer in 4 of 27 Maven
+  runs, and a build call that a limit killed has no line in the build log, so `build_invocations` and
+  `build_seconds` undercount it. Runs elsewhere with a long wall time and little build time are likely one of
+  these cases.
+
+## Greenfield with Opus and Fable: the optimisation phase
+
+One run per cell on the navigation job.
+
+- **The change phase is short for every model and tool:** 85 to 184 seconds, 0.92 to 1.72 dollars, two or three
+  build calls.
+- **The optimisation phase has no natural end.** Its instruction is open, so the session runs until the model
+  decides it is done or the 30 minute limit ends it. Opus finished with Jenesis after 1,748 seconds and 6.27
+  dollars and with Cargo after 1,675 seconds and 4.54 dollars, and reached the limit with Maven; Fable reached it
+  with both Java arms. In every case all tests pass at the end.
+- **The build tool cannot move this phase.** The Java sessions spend 20 to 32 seconds of 1,750 to 1,800 inside the
+  build tool, in five to nine calls. The time goes to load tests and to the model's own reasoning between them.
+  The Rust session with Opus made 30 build calls and spent 228 seconds in Cargo, still under 14 per cent.
+- **Whether a session times out is therefore not a property of the tool.** Maven timing out where Jenesis passed
+  with Opus is one run each, 52 seconds apart in wall time.
