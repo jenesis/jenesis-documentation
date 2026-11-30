@@ -247,3 +247,28 @@ From `results/scale.md` on `claude/project-size-experiment`, Follow-up part; 72 
 - **Habits that cost time.** Forcing every test to run again in Jenesis (`-Djenesis.test.force=true`): 89 seconds
   where an unforced repeat took 5. In Maven, `-amd` without `-am` fails in about two seconds and was repeated in
   11 of 24 sessions.
+
+## Fable: what the strongest model bought
+
+15 recorded sessions before the credits ran out, each a single run: four bug fixes (Netty and Wicket, both tools),
+and in round five the navigation service's build, change and optimisation with all three tools and the scheduler's
+build and change with Maven. The scheduler optimisation was stopped; the other scheduler and telemetry cells never
+ran.
+
+- **Price, not volume.** *Checked:* a service cost 2.67 to 3.00 dollars against 1.54 to 1.68 for Opus with about the
+  same output (36,000 to 42,000 tokens against 35,000 to 45,000); a change 1.32 to 2.04 against 0.82 to 0.94; a bug
+  fix 1.17 to 1.74 against 0.56 to 0.71. The difference is the price per token.
+- **Not faster, not surer.** *Checked:* services 319 to 376 seconds against 314 to 452, changes 85 to 116 against 98
+  to 184, bug fixes as long as Opus's with as many build calls. Every ended session passed, as every Opus and Sonnet
+  session on the same tasks did.
+- **The one slow session was a shell mistake.** *Checked* in the transcript of `scheduler java-maven+fable-1.change`
+  (468 seconds against 115 for Opus): the agent ran `cat > "$TMPDIR/patch.py" 2>/dev/null || true` followed by a
+  heredoc for `python3`, so `cat` waited on standard input until the 300 second limit moved the call to the
+  background; the agent then wrote "Checking why the Maven test run is taking so long", stopped the task and ran the
+  patch again.
+- **Better code under load.** *Checked* in the load windows and the code: both Java services held 200, 800 and 8,000
+  requests a second, the Rust service 800 listings a second against 100 for the other Rust services. Fable indexed
+  passages per operator in sorted maps, set `sun.net.httpserver.nodelay`, and kept typed fields in Rust. Each choice
+  appears in some other model's run, none in every one.
+- **Optimisation runs as long as with Opus.** Both Java sessions reached the 30 minute limit; Rust finished in 1,538
+  seconds for 7.37 dollars, the dearest recorded session of the grid. The open instruction decides this phase.
