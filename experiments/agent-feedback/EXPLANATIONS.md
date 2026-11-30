@@ -19,15 +19,39 @@ so the same question costs the changed steps alone.
 build calls against three or four: every call pays the JVM start and the engine's compilation, and the agent,
 seeing slower answers, splits its work into more calls.
 
-**Low effort saves money except where the build is slow.** *Likely:* with low effort the model checks less before it calls
-the tool, which saves tokens in five of six cells. On Netty with Maven each wrong guess costs a build of minutes,
-so the run takes 654 seconds against 380.
+**Low effort saves money except where the build is slow.** *Checked* in the transcripts of `netty maven+low`. The
+baseline runs the reactor-wide tests once, 230 to 240 seconds. Three of five low-effort runs ran them twice: run 1
+started `-am -amd test` in the background before its new test had ever passed, and it failed after 275 seconds;
+runs 2 and 5 ran `install -pl transport -am -amd`, misread their own grep of 571 kB of output ("Dependents weren't
+included; running them now") and ran `-amd` again. Two runs stayed open after the answer, run 2 for 239 seconds on
+a `pgrep` loop and run 4 for 1,099 seconds on a scheduled wake-up. `jenesis+low` makes one full build of 105
+seconds that prints 614 bytes, which leaves nothing to misread.
 
-**A long shell limit costs money on Jenesis.** *Likely:* the agent waits on one call instead of reading the progress and
-acting, and the conversation it carries while waiting is paid for again on the next turn.
+**A long shell limit does not cost money; the order of the runs did.** *Checked.* Every cache write in every
+transcript has a lifetime of one hour, and after a foreground build of 631 seconds the next request writes 440
+tokens and reads 64,826: nothing expires while a build runs. The variant's two environment variables change the
+shared start of the prompt (29,570 tokens against 29,565 in every other Opus variant), so a longshell session can
+reuse it only from another longshell session less than an hour old. All of the extra is in the first request:
+36,400 to 37,830 tokens written and none read, against 5,000 to 8,300 written and 29,565 read in the baseline.
+Whether a run paid it follows the driver's order in 24 of 24 runs: Wicket's two longshell cells are 41 to 45
+minutes apart and all ten hit, Guava's are over an hour apart and all four miss, Netty with Jenesis always starts
+cold, and Netty with Maven hit in attempts 1 and 2 (36 and 38 minutes after a longshell run) and missed in
+attempts 3 to 5. The longshell runs make fewer requests than the baseline, not more. The significant test on
+Netty with Jenesis (0.75 against 0.59 dollars) measures the harness.
 
-**The Maven build cache slows Wicket** (793 seconds against 272). *Likely:* the extension hashes every module's inputs on
-every call, and the agent's calls are narrow enough that the hashing costs more than the work it saves.
+**The Maven build cache slows Wicket** (793 seconds against 272). *Checked.* In four of five runs the cache
+restored a result the agent could not trust and it repeated the build with `-Dmaven.build.cache.enabled=false`,
+181 to 222 seconds ("The Maven build cache restored wicket-core-tests from my earlier filtered run, so its full
+suite didn't actually run."). In runs 1 to 3 a Monitor outlived the final answer by 333 to 396 seconds; runs 4 and
+5 armed none and took 442 and 459 seconds. Hashing is not the cost: the log shows "Project inputs calculated in 36
+ms".
+
+**Parallel Maven is not slower on Guava by a mechanism of its own** (1,449 and 2,101 seconds against 937).
+*Checked.* `-T 1C` leaves the full run at 630 to 694 seconds against 606 to 760, as nearly all tests sit in
+`guava-tests`. All four runs paid for the full suite more than once: runs 1 and 4 were killed at the ten minute
+limit and restarted, run 2 ran a filtered test with a wrong first fix into its own 600 second timeout, run 3
+stopped its first full build after 254 seconds. The baseline median mixes two runs that never ran the full suite
+(211, 263 seconds), two that got through once (900, 974) and two with the same kill and restart (2,009, 1,391).
 
 **Without the briefing the agent makes more build calls** (five against two on Wicket). It learns the selectors by
 trying them. The time this costs is not significant in five attempts.
@@ -36,11 +60,18 @@ trying them. The time this costs is not significant in five attempts.
 anything a daemon or a second thread would speed up; the cost is in how often the upstream is rebuilt.
 
 **The slow tail is repeated verification, not a slow first build.** The slowest runs repeat a slow command: `-am`
-seven times, the whole Guava build four times of which two after it had passed, a flaky test of the agent's own
+seven times, the whole Guava build four times (a failing first test of the fix, the same failure again to read it through another filter, a pass, and a fourth after removing one unused import; the run never used a test filter), a flaky test of the agent's own
 run hundreds of times.
 
-**Open:** two runs of about 1,400 seconds with about 200 seconds of build (`netty jenesis+verbose 4`,
-`netty maven+low 4`). Their transcripts were not kept, so the idle time is unexplained.
+**The two runs of about 1,400 seconds with about 200 seconds of build.** `netty maven+low 4`, *checked:* the answer
+came at 290 seconds and a `ScheduleWakeup` kept the session open until 1,395. `netty jenesis+verbose 4` has no
+transcript; *likely* the same kind of wait.
+
+**Guava's full pass has two levels on this machine.** `guava jenesis-7/8` took 579 and 564 seconds in `guava-tests`
+against 509 to 522 before. *Checked:* the whole call is slower, not one step, and the same engine and command took
+517 to 535 seconds in twelve later runs and 567 to 587 in four; the older engine shows both levels as well. The
+slow runs cluster in time and no recorded build overlaps them. *Open:* the logs do not record machine load, so
+what else ran is not known. The output fixes are not the cause.
 
 ## Greenfield: twelve services
 
@@ -166,3 +197,24 @@ One run per cell on the navigation job.
   The Rust session with Opus made 30 build calls and spent 228 seconds in Cargo, still under 14 per cent.
 - **Whether a session times out is therefore not a property of the tool.** Maven timing out where Jenesis passed
   with Opus is one run each, 52 seconds apart in wall time.
+
+## Greenfield: causes read from the transcripts
+
+- **Failed builds, Java against Rust.** With Sonnet, five of twenty Java build and change sessions had a failed
+  call and none of ten Rust sessions. *Checked:* two are a wrong Jenesis selector, `+navigation` ("Unknown selector:
+  build-module-navigation"); modules are named after their folders, not their package. *Likely:* the other three
+  are compile errors, 3 to 9 seconds, passing seconds later; their transcripts were not kept. Five in twenty
+  against none in ten has a probability of about 0.11 under equal rates, and Rust has failed calls in other cells.
+- **Why an optimisation session ends or does not.** *Checked.* The prompt says "Stop when further gains are small"
+  and one `bench/run.sh` costs about 200 seconds. Sessions that finish do one round with two to four bench calls.
+  Sessions that time out are still opening rounds in the last ten minutes, as each profile names a next largest
+  cost: Haiku with Jenesis at 1,785 seconds "The pricing rewrite is the highest-risk change, so I'll run
+  everything", Fable with Maven at 1,786 "Compile error from my last edit", Fable with Jenesis at 1,742 "Trying
+  different executors".
+- **Sonnet optimises telemetry faster in Rust** (535 seconds against about 1,200). *Checked:* the Rust session ran
+  the bench twice, the Java sessions six times each, chasing the 46 ms p99 and memory through `jvm.options` trials
+  (`-XX:+UseSerialGC -Xmx80m`, then `-Xmx120m`), one bench run per trial. Rust has no such tail and no flags.
+- **Haiku's output is reasoning in one request.** *Checked:* in `java-maven+haiku-1` one request after reading the
+  specification took 377 seconds and was billed 99,551 output tokens with 347 visible characters; the Jenesis and
+  Rust sessions show 83,799 and 103,844 tokens in 307 and 382 seconds. That request is 50 to 65 per cent of the
+  wall time and its tokens are in every later cache read. Files were written once or twice and no build failed.
