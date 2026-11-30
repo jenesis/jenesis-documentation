@@ -158,3 +158,8 @@ PY
 cp "$RUN/agent.patch" "$RESULTS/$RECORDS/$LABEL-$ATTEMPT.patch"
 cp "$FEEDBACK_LOG" "$RESULTS/$RECORDS/$LABEL-$ATTEMPT.buildtool.tsv"
 cat "$RESULTS/$RECORDS/$LABEL-$ATTEMPT.json"
+
+# What a run built and the copies of the dependency caches are not kept: the transcript, the patch and the logs are.
+find "$RUN/verify" -mindepth 1 -delete 2> /dev/null || true
+find "$RUN/project" \( -name target -o -name .jenesis \) -prune -exec rm -r {} + 2> /dev/null || true
+for kept in .m2 .cargo .jenesis; do [ -d "$RUN/home/$kept" ] && find "$RUN/home/$kept" -delete 2> /dev/null || true; done
