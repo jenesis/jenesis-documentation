@@ -218,3 +218,22 @@ One run per cell on the navigation job.
   specification took 377 seconds and was billed 99,551 output tokens with 347 visible characters; the Jenesis and
   Rust sessions show 83,799 and 103,844 tokens in 307 and 382 seconds. That request is 50 to 65 per cent of the
   wall time and its tokens are in every later cache read. Files were written once or twice and no build failed.
+
+## Project size follow-up: warm start and a bug with several rounds
+
+From `results/scale.md` on `claude/project-size-experiment`, Follow-up part; 72 sessions, all passed.
+
+- **A warm tree helps Jenesis and Cargo and not Maven.** *Checked* against the build-time table: Maven's warm
+  build at 120 modules takes 90.9 seconds against 92.3 cold, because it compiles and tests what it is asked to
+  whether built before or not. Jenesis keeps every step's output and its daemon, so the first call of a warm
+  session pays only for what the fix changed (in the tool 91 to 40 seconds, Opus). Cargo keeps its incremental
+  state (45 to 12 seconds).
+- **Every round after the first is where the tools part.** *Checked* in the call logs of the second bug: the median
+  Jenesis call after a session's first took 3.7 seconds at 40 modules and 4.8 at 120, against 12.2 and 26.0 for
+  the first; Maven's later calls took 17.5 and 26.8 seconds against 12.8 and 24.9 for the first. A bug that needs
+  more rounds therefore widens the gap in Jenesis's favour, and a bug fixed in one round hides it.
+- **Cargo's agents used many small calls** (up to 13, `cargo test -p <crate>`, 0.2 to 2 seconds each), which is
+  why Cargo has the most calls and failed calls and the least time in the tool.
+- **Habits that cost time.** Forcing every test to run again in Jenesis (`-Djenesis.test.force=true`): 89 seconds
+  where an unforced repeat took 5. In Maven, `-amd` without `-am` fails in about two seconds and was repeated in
+  11 of 24 sessions.
