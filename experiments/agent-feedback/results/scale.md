@@ -336,12 +336,13 @@ transcripts.
 - **Checked: Cargo agents iterated in many small calls.** Up to 13 calls a session, many of them
   `cargo test -p kestrel-calendar` or `-p kestrel-planner` alone, of 0.2 to 2 seconds, and `cargo tree -i` to find
   dependents. This is why Cargo has the most calls and the most failed calls but the least time in the tool.
-- **Checked: every Jenesis session ran the whole build at least once** (12 of 12 per bug), and Opus used module
-  selectors (`+planner-test`) for its first round in most. Two Jenesis sessions forced the tests to run again
-  (`-Djenesis.test.force=true`) after a passing build; at K=120 that call took 89 seconds.
+- **Checked: every Jenesis session ran the whole build at least once** (12 of 12 per bug), and Opus started with
+  module selectors (`+planner-test`, `+rangeset-test`) in 10 of its 12 sessions. Two Jenesis sessions asked for
+  every test to run again (`-Djenesis.test.force=true`); at K=120 that call took 89 seconds, where the unforced
+  repeats before it took about 5.
 - **Checked: Opus never ran the whole Maven reactor in the follow-up; Sonnet did in 3 of 6 sessions per bug.** Opus
-  used `-pl rangeset -am -amd`. The `-amd`-without-`-am` failure of the first experiment recurs: it accounts for
-  some of Maven's failed calls in both bugs.
+  used `-pl rangeset -am -amd`. The `-amd`-without-`-am` failure of the first experiment recurs: 14 such calls
+  failed, in 11 of the 24 Maven sessions, each in about 2 seconds.
 - **Likely: the warm start did not change how agents built.** The number of calls and the commands in the first
   bug's warm sessions match the cold ones; what changed is how long each call took.
 
