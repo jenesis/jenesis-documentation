@@ -1,0 +1,7 @@
+maven	1796014865.539	26.130	1	2924	-o -q -pl transport -am test -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1796014911.742	7.606	0	662	-o -q -pl transport -am test -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1796014924.723	20.068	1	2934	-o -q -pl transport -am test -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1796014948.223	1.698	1	4511	-o -pl transport -amd install
+maven	1796014952.080	1.777	1	4511	-o -pl transport -amd install
+maven	1796014958.902	89.016	0	261889	-o -pl transport -am test -Dsurefire.failIfNoSpecifiedTests=false -Dtest=io.netty.channel.**
+maven	1796015052.610	229.294	0	417318	-o -pl transport -am test
