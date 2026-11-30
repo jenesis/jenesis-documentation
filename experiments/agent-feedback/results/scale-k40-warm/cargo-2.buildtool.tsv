@@ -1,0 +1,2 @@
+cargo	1796042013.820	0.558	0	1210	test -p kestrel-planner
+cargo	1796042019.481	7.247	0	32835	test --workspace
