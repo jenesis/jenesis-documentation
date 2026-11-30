@@ -1,0 +1,64 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-window-k40-cargo/calendar/tests/calendar.rs /home/user/work/runs/scale-window-k40-warm-cargo-sonnet-3/project/calendar/tests/calendar.rs
+--- /home/user/work/base/scale-window-k40-cargo/calendar/tests/calendar.rs	2026-11-30 12:02:43.263265822 +0000
++++ /home/user/work/runs/scale-window-k40-warm-cargo-sonnet-3/project/calendar/tests/calendar.rs	2026-11-30 15:47:25.937008056 +0000
+@@ -55,7 +55,7 @@
+         calendar.free("room", Range::of(480, 1020)).ranges()
+     );
+     assert_eq!(vec![Range::of(480, 1020)], calendar.free("hall", Range::of(480, 1020)).ranges());
+-    assert_eq!(150, calendar.free("room", Range::of(570, 750)).total_length());
++    assert_eq!(120, calendar.free("room", Range::of(570, 750)).total_length());
+ }
+ 
+ #[test]
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-window-k40-cargo/planner/tests/planner.rs /home/user/work/runs/scale-window-k40-warm-cargo-sonnet-3/project/planner/tests/planner.rs
+--- /home/user/work/base/scale-window-k40-cargo/planner/tests/planner.rs	2026-11-30 12:02:43.270703071 +0000
++++ /home/user/work/runs/scale-window-k40-warm-cargo-sonnet-3/project/planner/tests/planner.rs	2026-11-30 15:47:39.162534675 +0000
+@@ -66,7 +66,7 @@
+         planner.earliest_slot(&SlotRequest::new(&["room", "projector", "alice"], 30, day()))
+     );
+     assert_eq!(
+-        600,
++        660,
+         planner.earliest_slot(&SlotRequest::new(&["projector", "alice"], 20, Range::of(600, 1080))).unwrap().start()
+     );
+     assert!(planner.earliest_slot(&SlotRequest::new(&["room"], 500, day())).is_none());
+@@ -107,3 +107,12 @@
+         assert_eq!(occupied, booked);
+     }
+ }
++
++#[test]
++fn slot_avoids_a_booking_running_when_the_window_opens() {
++    let mut planner = Planner::new(Calendar::new());
++    planner.calendar_mut().book("room", Range::of(480, 570)).unwrap();
++    let request = SlotRequest::new(&["room", "person"], 30, Range::of(540, 720));
++    assert_eq!(Some(Range::of(570, 600)), planner.earliest_slot(&request));
++    assert!(planner.reserve_earliest(&request).is_ok());
++}
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-window-k40-cargo/rangeset/src/range_set.rs /home/user/work/runs/scale-window-k40-warm-cargo-sonnet-3/project/rangeset/src/range_set.rs
+--- /home/user/work/base/scale-window-k40-cargo/rangeset/src/range_set.rs	2026-11-30 12:02:43.272880397 +0000
++++ /home/user/work/runs/scale-window-k40-warm-cargo-sonnet-3/project/rangeset/src/range_set.rs	2026-11-30 15:47:17.458380375 +0000
+@@ -202,7 +202,7 @@
+         let mut new_starts = Vec::with_capacity(self.starts.len() + 1);
+         let mut new_ends = Vec::with_capacity(new_starts.capacity());
+         let mut cursor = window.start();
+-        let mut i = bounds::lower(&self.starts, window.start());
++        let mut i = bounds::upper(&self.ends, window.start());
+         while i < self.starts.len() && self.starts[i] < window.end() {
+             if cursor < self.starts[i] {
+                 new_starts.push(cursor);
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-window-k40-cargo/rangeset/tests/rangeset.rs /home/user/work/runs/scale-window-k40-warm-cargo-sonnet-3/project/rangeset/tests/rangeset.rs
+--- /home/user/work/base/scale-window-k40-cargo/rangeset/tests/rangeset.rs	2026-11-30 12:02:43.273188251 +0000
++++ /home/user/work/runs/scale-window-k40-warm-cargo-sonnet-3/project/rangeset/tests/rangeset.rs	2026-11-30 15:47:17.458380375 +0000
+@@ -97,3 +97,11 @@
+         }
+     }
+ }
++
++#[test]
++fn complement_skips_ranges_running_when_the_window_opens() {
++    let set = RangeSet::of(&[Range::of(480, 570)]);
++    assert_eq!(vec![Range::of(570, 720)], set.complement(Range::of(540, 720)).ranges());
++    let long = RangeSet::of(&[Range::of(480, 720)]);
++    assert!(long.complement(Range::of(540, 660)).is_empty());
++}
