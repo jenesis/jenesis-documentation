@@ -191,3 +191,171 @@ transcripts and consistent with the logs.
   reported with their ranges; differences of a few seconds between arms are within the spread.
 - **The Jenesis arm is briefed and the others are not**, as in the rest of the harness. No session used the
   briefing's own command (`skill/start`); the briefing text is in the prompt.
+
+# Follow-up: a warm start, and a bug that needs several rounds
+
+The first experiment left two limits open: every session started in a tree that had never been built, and the bug
+was found and fixed without a failing build. This follow-up addresses both at K=40 and K=120, for the three tools,
+Opus and Sonnet at medium effort, three attempts each: 72 further sessions, run one at a time as before.
+
+## Design of the follow-up
+
+**Warm start.** Before the clock starts, the arm's own tool, without its timing wrapper, builds and tests the whole
+project once in the session's copy (`WARM=1` in `scale/run.sh`). What it leaves running, as the Jenesis daemon,
+stays. Everything else - prompt, report, `AGENTS.md`, judge - is as in the first experiment. Records are under
+`scale-k<K>-warm/`.
+
+**A second bug, `window` (`BUG=window`).** `RangeSet.complement` starts its scan at the first range that does not
+end before the window, where it should start at the first range that ends after the window's start. A range that
+begins before the window and runs into it is skipped, so its overlap with the window is reported as free. The
+report (`scale/task/issue-window.md`) describes the symptom in `planner`: a slot offered while a booking is still
+running when the window opens, and a reservation that then fails with a conflict. It does not name `rangeset`.
+
+What makes it take several rounds: one visible test in `calendar` and one in `planner` assert the faulty answers.
+They pass before the fix, and the one-line fix in `rangeset` makes both fail. An agent has to notice the downstream
+failures, decide that the tests and not the fix are wrong, change both expectations, and build again. The reference
+fix changes all three files.
+
+Nine hidden tests decide a session, as before: five in `rangeset` (`ComplementWindowTest`), four in `planner`
+(`WindowSlotTest`). `scale/prepare.sh` checked every one of the six tool-and-size cells: the hidden tests fail
+before the reference fix and pass after it, and every visible test passes with it. Records are under
+`scale-window-k<K>-warm/`, all with a warm start.
+
+**What else changed.** Nothing in the first bug's projects: the generator writes them byte for byte as before,
+checked for all three tools at K=1 and K=40.
+
+## The first bug, warm start
+
+Columns as before; *failed calls* lists the build calls of each session that exited with an error.
+
+### Opus, medium effort
+
+| Arm | K | Passed | Wall s (range) | Cost $ | Turns | Build calls | Failed calls | In the tool s | Share | Other s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| maven | 40 | 3/3 | 58 (48-62) | 0.29 | 7 | 2, 2, 3 | 1, 0, 2 | 28 | 46% | 30 |
+| jenesis | 40 | 3/3 | 51 (48-51) | 0.30 | 9 | 2, 2, 2 | 0, 0, 1 | 20 | 40% | 31 |
+| cargo | 40 | 3/3 | 37 (35-37) | 0.30 | 8 | 2, 2, 3 | 0, 0, 0 | 7 | 20% | 29 |
+| maven | 120 | 3/3 | 148 (97-212) | 0.33 | 10 | 4, 3, 2 | 1, 1, 1 | 120 | 81% | 34 |
+| jenesis | 120 | 3/3 | 71 (68-76) | 0.35 | 9 | 2, 2, 2 | 0, 0, 0 | 40 | 59% | 31 |
+| cargo | 120 | 3/3 | 46 (44-51) | 0.31 | 8 | 1, 2, 1 | 0, 0, 0 | 12 | 27% | 32 |
+
+### Sonnet, medium effort
+
+| Arm | K | Passed | Wall s (range) | Cost $ | Turns | Build calls | Failed calls | In the tool s | Share | Other s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| maven | 40 | 3/3 | 71 (50-87) | 0.13 | 8 | 2, 2, 3 | 1, 0, 1 | 40 | 57% | 24 |
+| jenesis | 40 | 3/3 | 36 (36-45) | 0.13 | 8 | 1, 1, 1 | 0, 0, 0 | 16 | 44% | 21 |
+| cargo | 40 | 3/3 | 26 (24-33) | 0.13 | 7 | 1, 1, 1 | 0, 0, 0 | 6 | 24% | 20 |
+| maven | 120 | 3/3 | 224 (160-742) | 0.15 | 8.5 | 3, 2, 2 | 0, 1, 0 | 125 | 78% | 35 |
+| jenesis | 120 | 3/3 | 70 (60-79) | 0.14 | 10 | 1, 2, 2 | 0, 0, 0 | 44 | 62% | 26 |
+| cargo | 120 | 3/3 | 50 (43-58) | 0.13 | 7 | 1, 3, 2 | 0, 0, 0 | 25 | 50% | 23 |
+
+One Sonnet Maven session at K=120 took 742 seconds and carries no turn count. Its transcript shows a build call
+that ran past the agent's own 120-second limit for a shell command, was moved to the background, and was then
+waited for; only 74 seconds of it were spent in calls the wrapper timed. The cell's median is not affected.
+
+**What the warm start changes** (Opus, medians, cold from the first experiment against warm):
+
+| Arm | K | Wall s cold → warm | In the tool s cold → warm |
+|---|---:|---:|---:|
+| maven | 40 | 80 → 58 | 47 → 28 |
+| maven | 120 | 146 → 148 | 113 → 120 |
+| jenesis | 40 | 68 → 51 | 43 → 20 |
+| jenesis | 120 | 122 → 71 | 91 → 40 |
+| cargo | 40 | 38 → 37 | 8 → 7 |
+| cargo | 120 | 75 → 46 | 45 → 12 |
+
+- **Maven at K=120 gains nothing.** It recompiles and reruns what it is asked to, built before or not, as the
+  build-time table showed (warm 90.9 seconds against cold 92.3). At K=40 the warm sessions are shorter, but with
+  three sessions a cell this is within the spread of the cold ones (72 to 94 seconds) only just.
+- **Jenesis gains the most at K=120**: 51 seconds less in the tool, close to half. The first call no longer pays the
+  daemon's start and the compilation of modules the fix does not reach.
+- **Cargo gains at K=120** (45 to 12 seconds in the tool), where compiling 120 crates dominated a cold call.
+- Sonnet shows the same order: at K=120 Maven 254 → 224, Jenesis 118 → 70, Cargo 66 → 50 seconds.
+- Time outside the tool stays where it was: 29 to 34 seconds for Opus, 20 to 35 for Sonnet.
+
+With a warm start, the K=120 session costs an agent about 2.1 times as much wall time with Maven as with Jenesis,
+and Jenesis about 1.5 times as much as Cargo (Opus); from cold the ratios were 1.2 and 1.6.
+
+## The second bug, warm start
+
+### Opus, medium effort
+
+| Arm | K | Passed | Wall s (range) | Cost $ | Turns | Build calls | Failed calls | In the tool s | Share | Other s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| maven | 40 | 3/3 | 97 (79-102) | 0.42 | 12 | 5, 5, 4 | 3, 4, 2 | 55 | 57% | 39 |
+| jenesis | 40 | 3/3 | 62 (60-69) | 0.36 | 12 | 3, 4, 4 | 2, 2, 2 | 25 | 41% | 37 |
+| cargo | 40 | 3/3 | 51 (48-52) | 0.39 | 16 | 11, 4, 9 | 5, 3, 4 | 8 | 16% | 41 |
+| maven | 120 | 3/3 | 168 (109-186) | 0.41 | 13 | 4, 5, 5 | 2, 4, 4 | 120 | 71% | 48 |
+| jenesis | 120 | 3/3 | 94 (89-198) | 0.41 | 13 | 3, 4, 6 | 2, 2, 3 | 52 | 56% | 42 |
+| cargo | 120 | 3/3 | 72 (58-82) | 0.37 | 15 | 3, 10, 5 | 2, 5, 4 | 24 | 33% | 41 |
+
+### Sonnet, medium effort
+
+| Arm | K | Passed | Wall s (range) | Cost $ | Turns | Build calls | Failed calls | In the tool s | Share | Other s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| maven | 40 | 3/3 | 108 (87-109) | 0.17 | 12 | 3, 3, 4 | 2, 2, 2 | 75 | 71% | 32 |
+| jenesis | 40 | 3/3 | 58 (55-64) | 0.18 | 14 | 3, 5, 3 | 2, 4, 2 | 27 | 49% | 31 |
+| cargo | 40 | 3/3 | 43 (38-111) | 0.16 | 12 | 10, 5, 7 | 8, 4, 6 | 16 | 38% | 30 |
+| maven | 120 | 3/3 | 176 (149-198) | 0.16 | 11 | 3, 4, 3 | 2, 3, 2 | 147 | 83% | 30 |
+| jenesis | 120 | 3/3 | 91 (81-91) | 0.20 | 17 | 3, 3, 6 | 2, 2, 5 | 58 | 63% | 33 |
+| cargo | 120 | 3/3 | 59 (57-143) | 0.19 | 13 | 13, 4, 5 | 10, 3, 3 | 29 | 49% | 38 |
+
+## What grew with the second bug
+
+Compared with the first bug, both warm, Opus:
+
+- **Pass rate does not move**: 36 of 36. The bug is harder, but not hard enough to separate the arms or models.
+- **Build calls and failures grow**, as intended. Build calls go from 1-4 to 3-11 per session, failed calls from
+  0-2 to 2-5 (Cargo with Sonnet up to 10). Turns go from 7-10 to 11-17.
+- **Time outside the tool grows by about 10 seconds** (29-34 to 37-48 seconds for Opus): reading failures and the
+  two stale tests, and editing them. Cost grows by about a quarter for Opus and a fifth to a third for Sonnet.
+- **Time in the tool grows least with Jenesis and Cargo, most with Maven per extra round.** At K=120 the Opus
+  median in the tool is Maven 120, Jenesis 52, Cargo 24 seconds; Sonnet Maven 147, Jenesis 58, Cargo 29.
+- **Wall time at K=120 (Opus)**: Maven 168, Jenesis 94, Cargo 72 seconds; Sonnet 176, 91 and 59. Maven's sessions
+  are about 1.8 times as long as Jenesis's, about the ratio of the first bug's warm sessions.
+- **From K=40 to K=120** the wall time grows 1.7 times with Maven, 1.5 times with Jenesis and 1.4 times with Cargo
+  (Opus); the growth is again almost all inside the tool.
+
+## What agents did in the follow-up
+
+Checked means counted over all 36 (or all 72) records, call logs or patches; likely means read from a few
+transcripts.
+
+- **Checked: every one of the 36 second-bug sessions changed `RangeSet` and both stale tests**, in `calendar` and
+  in `planner`, and changed no other main source. No session changed the fix back or worked around the failing
+  tests in `calendar` or `planner` code.
+- **Checked, from the call logs and a pass over the transcripts' tool calls: in nearly every second-bug session a
+  build after the fix failed**, the agent then read a test of `calendar` or `planner`, and built again. A few
+  sessions read the downstream tests before their first build; whether they foresaw the failures is not clear
+  from the transcripts (likely in some).
+- **Checked: Jenesis rounds after the first are cheap, Maven rounds are not.** In the second bug's call logs, the
+  median Jenesis call after a session's first took 3.7 seconds at K=40 and 4.8 at K=120, against 12.2 and 26.0
+  for the first. Maven's later calls took as long as its first (17.5 and 26.8 seconds against 12.8 and 24.9).
+  Cargo's later calls cost about the same as its first, which is already short (6.6 and 9.0 seconds).
+- **Checked: Cargo agents iterated in many small calls.** Up to 13 calls a session, many of them
+  `cargo test -p kestrel-calendar` or `-p kestrel-planner` alone, of 0.2 to 2 seconds, and `cargo tree -i` to find
+  dependents. This is why Cargo has the most calls and the most failed calls but the least time in the tool.
+- **Checked: every Jenesis session ran the whole build at least once** (12 of 12 per bug), and Opus used module
+  selectors (`+planner-test`) for its first round in most. Two Jenesis sessions forced the tests to run again
+  (`-Djenesis.test.force=true`) after a passing build; at K=120 that call took 89 seconds.
+- **Checked: Opus never ran the whole Maven reactor in the follow-up; Sonnet did in 3 of 6 sessions per bug.** Opus
+  used `-pl rangeset -am -amd`. The `-amd`-without-`-am` failure of the first experiment recurs: it accounts for
+  some of Maven's failed calls in both bugs.
+- **Likely: the warm start did not change how agents built.** The number of calls and the commands in the first
+  bug's warm sessions match the cold ones; what changed is how long each call took.
+
+## Limits of the follow-up
+
+- **Still no failures.** All 72 sessions passed. The second bug needs several rounds but no reasoning beyond the
+  report and the failing tests; it shows what a round costs, not whether a tool helps an agent find a harder fault.
+- **The warm build is the arm's own whole build with tests.** A developer's tree may hold less (only some modules
+  built) or more (an installed local repository for Maven); the first call of a session depends on that.
+- **The second bug was designed with the downstream tests in mind.** Real stale expectations are rarer and less
+  tidy; the rounds here are of a known, fixed number.
+- **The machine ran out of disk once** during the warm Sonnet sessions: every run had kept its built tree and its
+  copy of the dependency caches. Four session starts failed without a record and were run again; `run.sh` now
+  removes build output and cache copies at the end of a run, keeping the transcript, patch and logs. The sessions
+  just before that point completed and passed; whether a nearly full disk slowed them was not checked.
+- Three sessions a cell, one machine, as before. Maven's ranges at K=120 are wide (97 to 212 seconds, Opus, first
+  bug warm), so differences of 20 or 30 seconds between Maven cells are within the spread.
