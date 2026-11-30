@@ -1,0 +1,2 @@
+cargo	1796017821.123	2.881	0	1702	test --test rangeset --test calendar --test planner
+cargo	1796017826.079	1.942	0	4605	test
