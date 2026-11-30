@@ -1,0 +1,2 @@
+jenesis	1796018339.148	13.439	0	239	-Djenesis.print.progress=false -Djenesis.test.summary build/jenesis/Make.java +kestrel-test
+jenesis	1796018352.619	1.599	0	117	-Djenesis.print.progress=false -Djenesis.test.summary build/jenesis/Make.java

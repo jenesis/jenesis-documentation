@@ -1,0 +1,77 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-k8-cargo/planner/tests/planner.rs /home/user/work/runs/scale-k8-cargo-2/project/planner/tests/planner.rs
+--- /home/user/work/base/scale-k8-cargo/planner/tests/planner.rs	2026-11-29 21:03:27.785973175 +0000
++++ /home/user/work/runs/scale-k8-cargo-2/project/planner/tests/planner.rs	2026-11-30 06:01:47.861383314 +0000
+@@ -103,3 +103,34 @@
+         assert_eq!(occupied, booked);
+     }
+ }
++
++#[test]
++fn touching_bookings_form_one_block_whatever_the_order() {
++    let mut planner = Planner::new(Calendar::new());
++    planner.calendar_mut().book("room", Range::of(600, 660)).unwrap();
++    planner.calendar_mut().book("room", Range::of(540, 600)).unwrap();
++    assert_eq!(vec![Range::of(540, 660)], planner.occupied_blocks("room", day()));
++    assert!(planner.is_occupied_throughout("room", Range::of(540, 660)));
++    assert!(planner.is_occupied_throughout("room", Range::of(590, 610)));
++    assert_eq!(Some(Range::of(540, 660)), planner.longest_occupied("room", day()));
++    assert_eq!(1, planner.occupancy("room", day()).blocks().len());
++}
++
++#[test]
++fn a_booking_that_fills_a_gap_joins_both_neighbours() {
++    let mut planner = Planner::new(Calendar::new());
++    planner.calendar_mut().book("room", Range::of(540, 600)).unwrap();
++    planner.calendar_mut().book("room", Range::of(660, 720)).unwrap();
++    planner.calendar_mut().book("room", Range::of(600, 660)).unwrap();
++    assert_eq!(vec![Range::of(540, 720)], planner.occupied_blocks("room", day()));
++    assert_eq!(Some(Range::of(540, 720)), planner.longest_occupied("room", day()));
++}
++
++#[test]
++fn touching_bookings_of_several_resources_form_one_block() {
++    let mut planner = Planner::new(Calendar::new());
++    planner.calendar_mut().book("room", Range::of(540, 600)).unwrap();
++    planner.calendar_mut().book("hall", Range::of(600, 660)).unwrap();
++    assert_eq!(vec![Range::of(540, 660)], planner.occupied_blocks_of(&["room", "hall"], day()));
++    assert_eq!(vec![Range::of(540, 660)], planner.occupied_blocks_of(&["hall", "room"], day()));
++}
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-k8-cargo/rangeset/src/range_set.rs /home/user/work/runs/scale-k8-cargo-2/project/rangeset/src/range_set.rs
+--- /home/user/work/base/scale-k8-cargo/rangeset/src/range_set.rs	2026-11-29 21:03:27.786134512 +0000
++++ /home/user/work/runs/scale-k8-cargo-2/project/rangeset/src/range_set.rs	2026-11-30 06:01:39.096344353 +0000
+@@ -102,7 +102,7 @@
+             return self.clone();
+         }
+         let from = bounds::lower(&self.ends, range.start());
+-        let to = bounds::lower(&self.starts, range.end());
++        let to = bounds::upper(&self.starts, range.end());
+         let mut start = range.start();
+         let mut end = range.end();
+         if from < to {
+@@ -157,7 +157,7 @@
+                 j += 1;
+             }
+             let count = new_starts.len();
+-            if count > 0 && start < new_ends[count - 1] {
++            if count > 0 && start <= new_ends[count - 1] {
+                 new_ends[count - 1] = new_ends[count - 1].max(end);
+             } else {
+                 new_starts.push(start);
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md /home/user/work/base/scale-k8-cargo/rangeset/tests/rangeset.rs /home/user/work/runs/scale-k8-cargo-2/project/rangeset/tests/rangeset.rs
+--- /home/user/work/base/scale-k8-cargo/rangeset/tests/rangeset.rs	2026-11-29 21:03:27.786183698 +0000
++++ /home/user/work/runs/scale-k8-cargo-2/project/rangeset/tests/rangeset.rs	2026-11-30 06:01:47.865383314 +0000
+@@ -97,3 +97,14 @@
+         }
+     }
+ }
++
++#[test]
++fn touching_ranges_merge_in_any_order_and_in_unions() {
++    use kestrel_range::Range;
++    use kestrel_rangeset::RangeSet;
++    let expected = RangeSet::of(&[Range::of(540, 660)]);
++    assert_eq!(expected, RangeSet::of(&[Range::of(600, 660), Range::of(540, 600)]));
++    assert_eq!(expected, RangeSet::of(&[Range::of(540, 600), Range::of(600, 660)]));
++    assert_eq!(expected, RangeSet::of(&[Range::of(540, 600)]).union(&RangeSet::of(&[Range::of(600, 660)])));
++    assert_eq!(expected, RangeSet::of(&[Range::of(600, 660)]).union(&RangeSet::of(&[Range::of(540, 600)])));
++}

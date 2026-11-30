@@ -1,0 +1,33 @@
+{
+  "task": "scale-k1",
+  "arm": "jenesis",
+  "attempt": 2,
+  "model": "claude-opus-5-5",
+  "effort": "medium",
+  "instructions": "3",
+  "engine": "d96f187",
+  "passed": true,
+  "agent_ended": "success",
+  "wall_seconds": 41.1,
+  "build_seconds": 15.0,
+  "build_invocations": 2,
+  "build_failures": 0,
+  "build_output_bytes": 356,
+  "turns": 9,
+  "agent_results": 1,
+  "cost_usd": 0.2443332,
+  "input_tokens": 16,
+  "cache_write_tokens": 16109,
+  "cache_read_tokens": 319686,
+  "output_tokens": 2573,
+  "prompt_bytes": 6153,
+  "agents_bytes": 474,
+  "modules": 1,
+  "tool": "jenesis",
+  "timed_out": false,
+  "limit_seconds": 3600,
+  "files_changed": [
+    "kestrel-test/kestrel/planner/test/PlannerTest.java",
+    "kestrel/kestrel/rangeset/RangeSet.java"
+  ]
+}
