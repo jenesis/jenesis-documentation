@@ -202,7 +202,7 @@ impl RangeSet {
         let mut new_starts = Vec::with_capacity(self.starts.len() + 1);
         let mut new_ends = Vec::with_capacity(new_starts.capacity());
         let mut cursor = window.start();
-        let mut i = bounds::upper(&self.ends, window.start());
+        let mut i = @@COMPLEMENT_FROM@@;
         while i < self.starts.len() && self.starts[i] < window.end() {
             if cursor < self.starts[i] {
                 new_starts.push(cursor);

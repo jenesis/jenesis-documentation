@@ -207,7 +207,7 @@ public final class RangeSet implements Iterable<Range> {
         long[] newEnds = new long[newStarts.length];
         int count = 0;
         long cursor = window.start();
-        for (int i = Bounds.upper(ends, window.start()); i < starts.length && starts[i] < window.end(); i++) {
+        for (int i = @@COMPLEMENT_FROM@@; i < starts.length && starts[i] < window.end(); i++) {
             if (cursor < starts[i]) {
                 newStarts[count] = cursor;
                 newEnds[count++] = starts[i];

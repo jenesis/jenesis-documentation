@@ -145,8 +145,7 @@ def rust_sources(module, modules, fixed):
     """The Rust files of a module: (src or tests, path below that folder, text), written for one crate a module."""
     import generate
     values = rust_values(module, modules)
-    values["ADD_BOUND"] = "upper" if fixed else "lower"
-    values["UNION_COMPARE"] = "<=" if fixed else "<"
+    values.update(generate.faults("rust", fixed))
     files = []
     for half in ("src", "tests"):
         folder = os.path.join(TEMPLATES, module.family, half)
@@ -158,9 +157,10 @@ def rust_sources(module, modules, fixed):
 
 def hidden_rust():
     """The hidden tests: (module, file name, text)."""
+    import generate
     files = []
     for module in ("rangeset", "planner"):
-        folder = os.path.join(HERE, "task", "hidden", "rust", module)
+        folder = os.path.join(HERE, "task", generate.hidden_folder(), "rust", module)
         for name in sorted(os.listdir(folder)):
             with open(os.path.join(folder, name), encoding="utf-8") as file:
                 files.append((module, name, file.read()))

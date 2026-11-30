@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""generate.py <maven|jenesis|cargo> <K> <folder> [--fixed] [--hidden <folder>]
+"""generate.py <maven|jenesis|cargo> <K> <folder> [--fixed] [--bug <name>] [--hidden <folder>]
 
 Writes the Kestrel library with K modules (1, 8, 40 or 120) as a project of one build tool. The same call always
 writes the same bytes. The modules of a smaller K are among those of a larger one and are the same files there,
 except `convert`, which registers what the modules below it contribute; K=1 is the code of K=8 in one module.
 
   --fixed            writes the project with the reference fix of the bug in `rangeset`
+  --bug <name>       the bug the project carries: adjacent (the default), or window, whose fix in `rangeset` also
+                     corrects what tests of `calendar` and `planner` expect
   --hidden <folder>  also writes the hidden tests into that folder, in the layout of the tool, to lay over a tree
 """
 import math
@@ -535,11 +537,51 @@ def fill(text, values):
     return text
 
 
+BUG = "adjacent"
+
+# What the tests of the modules downstream of the window bug expect: the answers the fault gives, which the
+# reference fix corrects with the fault.
+STALE = {
+    "java": {
+        "CALENDAR_WINDOW": '\n        assertEquals(%d, calendar.free("room", Range.of(570, 750)).totalLength());',
+        "PLANNER_WINDOW": '\n        assertEquals(%d, planner.earliestSlot(\n                new SlotRequest('
+                          'List.of("projector", "alice"), 20, Range.of(600, 1080))).orElseThrow().start());',
+    },
+    "rust": {
+        "CALENDAR_WINDOW": '\n    assert_eq!(%d, calendar.free("room", Range::of(570, 750)).total_length());',
+        "PLANNER_WINDOW": '\n    assert_eq!(\n        %d,\n        planner.earliest_slot(&SlotRequest::new('
+                          '&["projector", "alice"], 20, Range::of(600, 1080))).unwrap().start()\n    );',
+    },
+}
+
+
+def faults(language, fixed):
+    """The values of the placeholders that hold a bug: of the bug that is asked for, the fault or its fix."""
+    adjacent = fixed or BUG != "adjacent"
+    window = fixed or BUG != "window"
+    upper, lower = (("Bounds.upper(ends, window.start())", "Bounds.lower(starts, window.start())") if language == "java"
+                    else ("bounds::upper(&self.ends, window.start())", "bounds::lower(&self.starts, window.start())"))
+    values = {
+        "ADD_BOUND": "upper" if adjacent else "lower",
+        "UNION_COMPARE": "<=" if adjacent else "<",
+        "COMPLEMENT_FROM": upper if window else lower,
+        "CALENDAR_WINDOW": "",
+        "PLANNER_WINDOW": "",
+    }
+    if BUG == "window":
+        values["CALENDAR_WINDOW"] = STALE[language]["CALENDAR_WINDOW"] % (120 if fixed else 150)
+        values["PLANNER_WINDOW"] = STALE[language]["PLANNER_WINDOW"] % (660 if fixed else 600)
+    return values
+
+
+def hidden_folder():
+    return "hidden" if BUG == "adjacent" else "hidden-" + BUG
+
+
 def java_sources(module, modules, fixed):
     """The Java files of a module: (main or test, path below the source root, text)."""
     values = java_values(module, modules)
-    values["ADD_BOUND"] = "upper" if fixed else "lower"
-    values["UNION_COMPARE"] = "<=" if fixed else "<"
+    values.update(faults("java", fixed))
     files = []
     for half in ("main", "test"):
         folder = os.path.join(TEMPLATES, "java", module.family, half)
@@ -555,7 +597,7 @@ def hidden_java():
     """The hidden tests: (module, path below the test source root, text)."""
     files = []
     for module in ("rangeset", "planner"):
-        folder = os.path.join(HERE, "task", "hidden", "java", module)
+        folder = os.path.join(HERE, "task", hidden_folder(), "java", module)
         for name in sorted(os.listdir(folder)):
             with open(os.path.join(folder, name)) as file:
                 files.append((module, "kestrel/%s/test/%s" % (module, name), file.read()))
@@ -714,7 +756,9 @@ def emit_jenesis(k, out, fixed, hidden):
 
 
 def emit_cargo(k, out, fixed, hidden):
+    import generate
     import rust
+    generate.BUG = BUG
     rust.emit(k, out, fixed, hidden)
 
 
@@ -727,8 +771,15 @@ def write(out, files):
 
 
 def main(arguments):
+    global BUG
     fixed = "--fixed" in arguments
     hidden = None
+    if "--bug" in arguments:
+        at = arguments.index("--bug")
+        BUG = arguments[at + 1]
+        del arguments[at:at + 2]
+        if BUG not in ("adjacent", "window"):
+            sys.exit(__doc__)
     if "--hidden" in arguments:
         at = arguments.index("--hidden")
         hidden = arguments[at + 1]

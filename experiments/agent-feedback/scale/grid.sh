@@ -14,8 +14,9 @@ MISSES=0
 for ATTEMPT in "$@"; do
   for K in "${SIZES[@]}"; do
     for ((i = 0; i < ${#ARMS[@]}; i++)); do
-      ARM="${ARMS[$(((i + CELL + ATTEMPT) % ${#ARMS[@]}))]}"
-      RECORD="$RESULTS/scale-k$K/$ARM${VARIANT:++$VARIANT}-$ATTEMPT.json"
+      ARM_NOW="${ARMS[$(((i + CELL + ATTEMPT) % ${#ARMS[@]}))]}"
+      scale "$K" "$ARM_NOW"
+      RECORD="$RESULTS/$RECORDS/$ARM${VARIANT:++$VARIANT}-$ATTEMPT.json"
       [ -f "$RECORD" ] && continue
       for ((try = 0; try <= ${RETRIES:-2}; try++)); do
         echo "== $(date +%T) k$K $ARM${VARIANT:++$VARIANT} $ATTEMPT"

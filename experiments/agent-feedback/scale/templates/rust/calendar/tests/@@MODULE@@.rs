@@ -54,7 +54,7 @@ fn lists_free_time_in_a_window() {
         vec![Range::of(480, 540), Range::of(600, 720), Range::of(780, 1020)],
         calendar.free("room", Range::of(480, 1020)).ranges()
     );
-    assert_eq!(vec![Range::of(480, 1020)], calendar.free("hall", Range::of(480, 1020)).ranges());
+    assert_eq!(vec![Range::of(480, 1020)], calendar.free("hall", Range::of(480, 1020)).ranges());@@CALENDAR_WINDOW@@
 }
 
 #[test]

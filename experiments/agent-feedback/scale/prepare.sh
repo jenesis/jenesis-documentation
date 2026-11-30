@@ -10,8 +10,8 @@ scale "$1" "$2"
 if [ ! -d "$BASE" ]; then
   mkdir -p "$WORK/base"
   rm -rf "$BASE.new" "$HIDDEN" "$FIXED" "$FIXED.tree"
-  python3 "$SCALE/generate.py" "$ARM" "$K" "$BASE.new" --hidden "$HIDDEN"
-  python3 "$SCALE/generate.py" "$ARM" "$K" "$FIXED.tree" --fixed
+  python3 "$SCALE/generate.py" "$ARM" "$K" "$BASE.new" --bug "$BUG" --hidden "$HIDDEN"
+  python3 "$SCALE/generate.py" "$ARM" "$K" "$FIXED.tree" --bug "$BUG" --fixed
   (cd "$FIXED.tree" && find . -type f) | while read -r path; do
     cmp -s "$BASE.new/$path" "$FIXED.tree/$path" || { mkdir -p "$FIXED/$(dirname "$path")" && cp "$FIXED.tree/$path" "$FIXED/$path"; }
   done

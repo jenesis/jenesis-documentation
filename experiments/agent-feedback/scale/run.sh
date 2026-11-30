@@ -35,16 +35,16 @@ reap() {
 }
 
 # A folder and a home of its own per run, so that no run reads what another one built or cached.
-RUN="$WORK/runs/$TASK-${LABEL//+/-}-$ATTEMPT"
+RUN="$WORK/runs/$RECORDS-${LABEL//+/-}-$ATTEMPT"
 reap "$RUN"
-rm -rf "$RUN" && mkdir -p "$RUN/bin" "$RESULTS/$TASK"
+rm -rf "$RUN" && mkdir -p "$RUN/bin" "$RESULTS/$RECORDS"
 cp -a "$BASE" "$RUN/project"
 cp -a "$CACHE/home" "$RUN/home"
 settings "$RUN/home"
 export FEEDBACK_LOG="$RUN/buildtool.tsv"
 : > "$FEEDBACK_LOG"
 
-ISSUE="$(cat "$SCALE/task/issue.md")"
+ISSUE="$(cat "$ISSUE_FILE")"
 BRIEFING=""
 # The arms differ in the tool on the path and in the AGENTS.md that names it, and in nothing else. Each tool is reached
 # through a wrapper that times its calls; in the Jenesis arm mvn refuses.
@@ -91,9 +91,14 @@ PROMPT
 
 # The agent sees no settings or instructions of the user: what it knows of the task is the prompt.
 PATH_BEFORE="$PATH"
-STARTED="$(date +%s.%N)"
 home "$RUN/home"
 export CARGO_HOME="$RUN/home/.cargo"
+# A warm start: the arm's own tool, without its wrapper, builds and tests the whole project once before the clock
+# starts, as in the tree of somebody who works on the project. What it leaves running, as a daemon, stays.
+if [ -n "$WARM" ]; then
+  (MAVEN_ARGS="" all "$RUN/project") > "$RUN/warm.log" 2>&1 || { echo "The warm build of $TASK $ARM failed: see $RUN/warm.log" >&2; exit 1; }
+fi
+STARTED="$(date +%s.%N)"
 CODE=0
 (cd "$RUN/project" && PATH="$RUN/bin:$PATH" MAVEN_ARGS="" \
   timeout "$TIMEOUT" claude -p "$(cat "$RUN/prompt.md")" \
@@ -130,15 +135,17 @@ PASSED=false
 (PATH="$PATH_BEFORE" judge "$RUN/verify" "$RUN/verify.log") && PASSED=true
 reap "$RUN"
 
-python3 "$HERE/lib/record.py" "$TASK" "$LABEL" "$ATTEMPT" "$PASSED" "$STARTED" "$ENDED" "$RUN" "$MODEL" "$EFFORT" > "$RUN/record.json"
-python3 - "$RUN/record.json" "$K" "$ARM" "$CODE" "$TIMEOUT" "$RUN/agent.patch" > "$RESULTS/$TASK/$LABEL-$ATTEMPT.json" <<'PY'
+python3 "$HERE/lib/record.py" "$RECORDS" "$LABEL" "$ATTEMPT" "$PASSED" "$STARTED" "$ENDED" "$RUN" "$MODEL" "$EFFORT" > "$RUN/record.json"
+python3 - "$RUN/record.json" "$K" "$ARM" "$CODE" "$TIMEOUT" "$RUN/agent.patch" "$BUG" "${WARM:-}" > "$RESULTS/$RECORDS/$LABEL-$ATTEMPT.json" <<'PY'
 import json, re, sys
-record_path, k, tool, code, limit, patch = sys.argv[1:]
+record_path, k, tool, code, limit, patch, bug, warm = sys.argv[1:]
 record = json.load(open(record_path))
 changed = sorted(set(re.findall(r"^\+\+\+ \S*?/project/(\S+)", open(patch, errors="replace").read(), re.M)))
 record.update({
     "modules": int(k),
     "tool": tool,
+    "bug": bug,
+    "warm_start": bool(warm),
     "timed_out": code == "124",
     "limit_seconds": int(limit),
     "files_changed": changed,
@@ -148,6 +155,6 @@ if code == "124":
 json.dump(record, sys.stdout, indent=2)
 print()
 PY
-cp "$RUN/agent.patch" "$RESULTS/$TASK/$LABEL-$ATTEMPT.patch"
-cp "$FEEDBACK_LOG" "$RESULTS/$TASK/$LABEL-$ATTEMPT.buildtool.tsv"
-cat "$RESULTS/$TASK/$LABEL-$ATTEMPT.json"
+cp "$RUN/agent.patch" "$RESULTS/$RECORDS/$LABEL-$ATTEMPT.patch"
+cp "$FEEDBACK_LOG" "$RESULTS/$RECORDS/$LABEL-$ATTEMPT.buildtool.tsv"
+cat "$RESULTS/$RECORDS/$LABEL-$ATTEMPT.json"

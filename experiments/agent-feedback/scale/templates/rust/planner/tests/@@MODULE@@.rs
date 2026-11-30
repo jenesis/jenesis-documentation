@@ -64,7 +64,7 @@ fn finds_the_earliest_common_slot() {
     assert_eq!(
         Some(Range::of(660, 690)),
         planner.earliest_slot(&SlotRequest::new(&["room", "projector", "alice"], 30, day()))
-    );
+    );@@PLANNER_WINDOW@@
     assert!(planner.earliest_slot(&SlotRequest::new(&["room"], 500, day())).is_none());
     assert!(panics(|| SlotRequest::new(&[], 30, day())));
     assert!(panics(|| SlotRequest::new(&["room"], 0, day())));

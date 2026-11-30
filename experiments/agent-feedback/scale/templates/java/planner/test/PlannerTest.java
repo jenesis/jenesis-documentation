@@ -70,7 +70,7 @@ class PlannerTest {
         SlotRequest request = new SlotRequest(List.of("room", "projector", "alice"), 45, DAY);
         assertEquals(Range.of(720, 765), planner.earliestSlot(request).orElseThrow());
         assertEquals(Range.of(660, 690),
-                planner.earliestSlot(new SlotRequest(List.of("room", "projector", "alice"), 30, DAY)).orElseThrow());
+                planner.earliestSlot(new SlotRequest(List.of("room", "projector", "alice"), 30, DAY)).orElseThrow());@@PLANNER_WINDOW@@
         assertTrue(planner.earliestSlot(new SlotRequest(List.of("room"), 500, DAY)).isEmpty());
         assertThrows(IllegalArgumentException.class, () -> new SlotRequest(List.of(), 30, DAY));
         assertThrows(IllegalArgumentException.class, () -> new SlotRequest(List.of("room"), 0, DAY));

@@ -7,7 +7,7 @@ arm, log = sys.argv[1], open(sys.argv[2], errors="replace").read()
 log = re.sub(r"\x1b\[[0-9;]*m", "", log)
 if arm == "maven":
     ran = sum(int(count) for count in re.findall(
-        r"Tests run: (\d+), Failures: 0, Errors: 0, Skipped: 0.* in kestrel\.\w+\.test\.(?:AdjacentInsertTest|OccupancyOrderTest)", log))
+        r"Tests run: (\d+), Failures: 0, Errors: 0, Skipped: 0.* in kestrel\.\w+\.test\.\w+", log))
 elif arm == "jenesis":
     ran = sum(int(found) for found, passed in re.findall(r"(\d+) tests found, (\d+) successful, 0 failed", log) if found == passed)
 else:
