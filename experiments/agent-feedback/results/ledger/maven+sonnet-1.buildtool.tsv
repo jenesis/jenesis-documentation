@@ -1,0 +1,5 @@
+maven	1796133391.394	17.461	1	2277	-q -o test
+maven	1796133415.058	15.393	1	2280	-q -o test -pl report -am -Dtest=ReportPerformanceTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1796133444.343	15.380	1	2280	-q -o test -pl report -am -Dtest=ReportPerformanceTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1796133457.699	15.911	1	2280	-q -o test -pl report -am -Dtest=ReportPerformanceTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1796133492.128	9.300	0	498	-q -o test
