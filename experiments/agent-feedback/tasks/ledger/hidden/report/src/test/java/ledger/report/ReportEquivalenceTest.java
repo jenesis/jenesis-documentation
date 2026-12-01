@@ -14,6 +14,6 @@ class ReportEquivalenceTest {
     void another_export_gives_the_report_it_gave_before() throws Exception {
         String report = ReportJob.standard().run(Exports.reader(Exports.generate(99, 50_000, 5_000)));
         String digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(report.getBytes(StandardCharsets.UTF_8)));
-        assertEquals("c91919f788b0bd39f102c788e00ae1979580cc6bc85993288fca9f4929c52936", digest, report);
+        assertEquals("88e82148f6809d9607e1fd778b8aa6951606ae73d68d84b88094a2d1216d8d0f", digest, report);
     }
 }

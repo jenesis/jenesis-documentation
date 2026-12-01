@@ -1,8 +1,13 @@
 package ledger.report;
 
 import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.io.StringReader;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Random;
 
 import ledger.catalog.Category;
@@ -13,7 +18,17 @@ import ledger.catalog.Region;
  */
 final class Exports {
 
+    private static final List<String> ARTICLES = articles();
+
     private Exports() {
+    }
+
+    private static List<String> articles() {
+        try (InputStream in = Exports.class.getResourceAsStream("articles.txt")) {
+            return new String(in.readAllBytes(), StandardCharsets.US_ASCII).lines().toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     static String generate(long seed, int lines, int articles) {
@@ -27,7 +42,7 @@ final class Exports {
             int article = random.nextInt(articles);
             Category category = categories[article % categories.length];
             Region region = regions[random.nextInt(regions.length)];
-            String code = "A" + Integer.toString(article * 7919 % 1_000_003, 36).toUpperCase();
+            String code = ARTICLES.get(article % ARTICLES.size());
             int quantity = 1 + random.nextInt(random.nextInt(10) == 0 ? 300 : 12);
             int cents = 99 + (article * 37 % 25_000);
             String price = cents / 100 + "." + (cents % 100 < 10 ? "0" : "") + cents % 100;

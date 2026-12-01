@@ -14,7 +14,7 @@ import ledger.catalog.Sku;
  */
 public final class LineParser {
 
-    private static final Pattern CODE = Pattern.compile("[A-Z0-9]{3,12}");
+    private static final Pattern CODE = Pattern.compile("[A-Z0-9]{3,32}");
 
     private final char separator;
 

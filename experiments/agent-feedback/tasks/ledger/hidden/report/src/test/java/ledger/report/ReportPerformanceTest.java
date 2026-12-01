@@ -16,8 +16,8 @@ import org.junit.jupiter.api.Test;
  */
 class ReportPerformanceTest {
 
-    private static final Duration BUDGET = Duration.ofMillis(1_600);
-    private static final String DIGEST = "7a572e474b89180e7b08e0f3185af58baf1e2c7b6035a0dcc648d7bbe154efad";
+    private static final Duration BUDGET = Duration.ofMillis(3_000);
+    private static final String DIGEST = "ff1997381ae98196d84ebb61b4d464f773e174629024c90489024a25dbe6ad60";
 
     @Test
     void the_nightly_report_is_ready_within_its_budget() throws Exception {

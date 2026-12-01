@@ -1,0 +1,5 @@
+jenesis	1796133064.980	2.067	1	1712	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*ReportPerformanceTest build/jenesis/Make.java +report
+jenesis	1796133038.768	35.859	1	1679	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*ReportPerformanceTest build/jenesis/Make.java +report
+jenesis	1796133073.136	14.588	1	1680	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.force=true -Djenesis.test.filter=.*ReportPerformanceTest build/jenesis/Make.java +report
+jenesis	1796133094.206	7.686	1	1678	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*ReportPerformanceTest build/jenesis/Make.java +report
+jenesis	1796133110.358	7.055	0	343	-Djenesis.print.progress=false -Djenesis.test.summary build/jenesis/Make.java

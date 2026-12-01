@@ -1,40 +1,29 @@
 diff -ruN a/catalog/src/main/java/ledger/catalog/Sku.java b/catalog/src/main/java/ledger/catalog/Sku.java
---- a/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 13:39:42.666167692 +0000
-+++ b/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 13:46:08.960746887 +0000
-@@ -17,7 +17,7 @@
-         this.category = Objects.requireNonNull(category);
-         this.region = Objects.requireNonNull(region);
-         this.code = Objects.requireNonNull(code);
--        this.hash = 31 * category.hashCode() + region.ordinal();
-+        this.hash = (31 * category.hashCode() + region.ordinal()) * 31 + code.hashCode();
-     }
- 
-     public Category category() {
-diff -ruN a/ingest/src/main/java/ledger/ingest/Fields.java b/ingest/src/main/java/ledger/ingest/Fields.java
---- a/ingest/src/main/java/ledger/ingest/Fields.java	2026-12-01 13:40:00.808821389 +0000
-+++ b/ingest/src/main/java/ledger/ingest/Fields.java	2026-12-01 13:46:08.977196107 +0000
-@@ -2,6 +2,7 @@
- 
- import java.util.ArrayList;
- import java.util.List;
-+import java.util.regex.Pattern;
- 
- /**
-  * Splits a line of an export into its fields. The exports come from three shop systems, one of which pads its
-@@ -9,6 +10,8 @@
+--- a/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 13:52:01.566414994 +0000
++++ b/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 13:54:20.669854354 +0000
+@@ -6,7 +6,7 @@
+  * A stock keeping unit: what a line of an order sells, in the region it is sold in. Two SKUs are the same when they
+  * name the same article of the same category in the same region.
   */
- final class Fields {
+-public final class Sku {
++public final class Sku implements Comparable<Sku> {
  
-+    private static final Pattern BLANKS = Pattern.compile("[\\s\\u00A0]+");
+     private final Category category;
+     private final Region region;
+@@ -37,6 +37,16 @@
+     }
+ 
+     @Override
++    public int compareTo(Sku other) {
++        int byCategory = category.compareTo(other.category);
++        if (byCategory != 0) {
++            return byCategory;
++        }
++        int byRegion = region.compareTo(other.region);
++        return byRegion != 0 ? byRegion : code.compareTo(other.code);
++    }
 +
-     private Fields() {
-     }
- 
-@@ -26,6 +29,6 @@
-     }
- 
-     static String clean(String field) {
--        return field.replaceAll("[\\s\\u00A0]+", " ").strip();
-+        return BLANKS.matcher(field).replaceAll(" ").strip();
-     }
- }
++    @Override
+     public boolean equals(Object other) {
+         return other instanceof Sku sku
+                 && category == sku.category

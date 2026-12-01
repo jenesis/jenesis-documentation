@@ -17,7 +17,7 @@ public final class Sku {
         this.category = Objects.requireNonNull(category);
         this.region = Objects.requireNonNull(region);
         this.code = Objects.requireNonNull(code);
-        this.hash = 31 * category.hashCode() + region.ordinal();
+        this.hash = Objects.hash(category, region, code);
     }
 
     public Category category() {
