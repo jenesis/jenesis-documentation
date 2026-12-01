@@ -16,6 +16,9 @@
 #   haiku       claude-haiku-5-5 as the agent
 #   low         either tool, with the agent at low effort
 #   delay<n>    either tool, with every call of the build tool taking <n> seconds longer (delay15, delay60, ...)
+#   jfr         either tool, with a paragraph in AGENTS.md on the flight recorder: how Maven records a test JVM, or
+#               that Jenesis records every one, as the task's overlay-jfr-jenesis switches on, and where it lands
+#   jfrsonnet   jfr, with claude-sonnet-5-5 as the agent
 source "$(dirname "$0")/lib/common.sh"
 load "$1"
 ARM="$2" ATTEMPT="$3"
@@ -38,6 +41,8 @@ case "$ARM+$VARIANT" in
   *+haiku) MODEL=claude-haiku-5-5 ;;
   *+low) EFFORT=low ;;
   *+delay[0-9]*) export FEEDBACK_DELAY="${VARIANT#delay}" ;;
+  *+jfr) ;;
+  *+jfrsonnet) MODEL=claude-sonnet-5-5 ;;
   *) echo "The $ARM arm has no variant $VARIANT" >&2; exit 2 ;;
 esac
 JUDGE="$(command -v mvn)"
@@ -62,6 +67,7 @@ if [ "$ARM" = maven ]; then
   printf '#!/bin/sh\nexec python3 %q maven %q "$@"\n' "$HERE/lib/wrap.py" "$MAVEN" > "$RUN/bin/mvn"
   cp "$HERE/lib/agents-maven.md" "$RUN/project/AGENTS.md"
   [ "$VARIANT" = briefed ] && cat "$HERE/lib/agents-maven-briefed.md" >> "$RUN/project/AGENTS.md"
+  case "$VARIANT" in jfr*) cat "$HERE/lib/agents-maven-jfr.md" >> "$RUN/project/AGENTS.md" ;; esac
   [ "$VARIANT" = cache ] && mkdir -p "$RUN/project/.mvn" && cp "$HERE/lib/extensions.xml" "$RUN/project/.mvn/extensions.xml"
 else
   mkdir -p "$RUN/project/build" && cp -a "$(engine)" "$RUN/project/build/jenesis"
@@ -76,6 +82,10 @@ case " \$* " in
 esac
 SH
   cp "$HERE/lib/agents-jenesis.md" "$RUN/project/AGENTS.md"
+  case "$VARIANT" in jfr*)
+    cp -a "$HERE/tasks/$TASK/overlay-jfr-jenesis/." "$RUN/project/"
+    sed "s|@RECORDING@|$JFR_RECORDING|g" "$HERE/lib/agents-jenesis-jfr.md" >> "$RUN/project/AGENTS.md" ;;
+  esac
   # The model knows Maven from its training and Jenesis from nowhere. The briefing Jenesis prints for an agent is
   # therefore part of what this arm is told before the clock starts, as the training is for the other arm.
   [ "$VARIANT" = nobriefing ] || BRIEFING="
@@ -88,6 +98,17 @@ chmod +x "$RUN/bin/"*
 # Claude Code reads CLAUDE.md, which hands on to the file any agent reads.
 printf '@AGENTS.md\n' > "$RUN/project/CLAUDE.md"
 
+if [ "$KIND" = performance ]; then
+cat > "$RUN/prompt.md" <<PROMPT
+You are working in a copy of a Java project. It has this problem:
+
+$ISSUE
+
+Make the report fast enough for the test to pass by changing the main sources. The report has to stay exactly as it is, which the test checks; leave the test and the export generator it uses as they are. AGENTS.md in the project root names the tool this project is built and tested with; build and test with that tool alone.
+$BRIEFING
+Before you stop, run once every test of every module your change reaches - the modules you changed and the modules that depend on them - and see them pass. Then say in two sentences what you changed.
+PROMPT
+else
 cat > "$RUN/prompt.md" <<PROMPT
 You are working in a copy of an open-source Java project, without its git history. It has this bug:
 
@@ -97,6 +118,7 @@ Find the cause and fix it in the main sources, and add or adjust a test that sho
 $BRIEFING
 Before you stop, run once every test of every module your change reaches - the modules you changed and the modules that depend on them - and see them pass. Then say in two sentences what you changed.
 PROMPT
+fi
 
 # The agent sees no settings or instructions of the user: what it knows of the task is the prompt.
 STARTED="$(date +%s.%N)"

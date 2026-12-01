@@ -9,9 +9,14 @@ load "$1"
 # leave to a Maven plugin, so that neither tool does work the other does not.
 if [ ! -d "$BASE" ]; then
   mkdir -p "$WORK/base"
-  git clone --quiet "$REPO" "$BASE.clone"
-  git -C "$BASE.clone" checkout --quiet "$COMMIT"
-  rm -rf "$BASE.clone/.git"
+  if [ -n "$SOURCE" ]; then
+    # A task written for the experiment carries its project as sources.
+    cp -a "$HERE/tasks/$TASK/$SOURCE" "$BASE.clone"
+  else
+    git clone --quiet "$REPO" "$BASE.clone"
+    git -C "$BASE.clone" checkout --quiet "$COMMIT"
+    rm -rf "$BASE.clone/.git"
+  fi
   for path in $REMOVE; do rm -rf "${BASE:?}.clone/$path"; done
   [ -x "$HERE/tasks/$TASK/prepare.sh" ] && (cd "$BASE.clone" && "$HERE/tasks/$TASK/prepare.sh")
   mv "$BASE.clone" "$BASE"
