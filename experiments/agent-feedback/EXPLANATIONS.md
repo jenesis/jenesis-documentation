@@ -272,3 +272,27 @@ ran.
   appears in some other model's run, none in every one.
 - **Optimisation runs as long as with Opus.** Both Java sessions reached the 30 minute limit; Rust finished in 1,538
   seconds for 7.37 dollars, the dearest recorded session of the grid. The open instruction decides this phase.
+
+## Profiling a slow report (ledger, round seven)
+
+Why the unhinted sessions edited decoys: each read the whole project first (two or three `cat` calls over 600 lines)
+and changed what looks slow on sight - `replaceAll` per field, the nested loop in `DiscountTable`, Easter computed per
+line - before running the test once. Only when the test still took 9 to 10 s did they look for a measurement.
+
+How they measured without being told: on Maven, a loop of `jstack` dumps against the Surefire fork while the test
+ran in the background; on Jenesis, the command line of the test JVM, which the build keeps in the test step's
+`supplement/java.args`, run again by hand - once with `-XX:StartFlightRecording`, once under a sampling thread the
+agent wrote. Two sessions skipped measuring: having read `Exports`, they hashed `articles.txt` in Python and found one
+`String.hashCode` for all 15,000 codes.
+
+Why the hinted sessions were cheaper: they ran the test once with the recording, read `jfr view hot-methods`
+(`HashMap$TreeNode.find` at about 75 %), and edited `Sku` next. No reading round over the decoys, so fewer turns and
+half the output tokens. All six made `Sku` `Comparable`, which is what tree bins over a non-comparable key suggest;
+the unhinted sessions, which reasoned from the collision, wrote a hash of their own instead.
+
+Why Maven with the hint took one or two builds more than Jenesis with the recording: a Maven run records only when
+asked, so the agents built once without the flag or ran `install` first, then once with it. Jenesis had recorded
+the failing run the agent started with.
+
+The 374 s session (maven+jfrsonnet-3): the work ended at 174 s; a `find /` started in the background earlier was still
+running, and the agent waited for its notification before ending.
