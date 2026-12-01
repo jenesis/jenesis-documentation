@@ -22,7 +22,7 @@ JAVA="$(command -v java)"
 load() {
   TASK="$1"
   [ -f "$HERE/tasks/$TASK/task.env" ] || { echo "No task $TASK under $HERE/tasks" >&2; exit 2; }
-  SOURCE="" KIND="bug" MODULES="" TESTS="" MAVEN_ARGS_EXTRA="" JENESIS_ARGS_EXTRA="" JENESIS_SELECTOR="" REMOVE=""
+  SOURCE="" KIND="bug" MODULES="" TESTS="" MAVEN_ARGS_EXTRA="" JENESIS_ARGS_EXTRA="" JENESIS_SELECTOR="" REMOVE="" JFR_RECORDING=""
   # shellcheck disable=SC1090
   source "$HERE/tasks/$TASK/task.env"
   BASE="$WORK/base/$TASK"
