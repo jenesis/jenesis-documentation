@@ -1,0 +1,106 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/catalog/src/main/java/ledger/catalog/Sku.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-sonnet-3/project/catalog/src/main/java/ledger/catalog/Sku.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 13:52:01.566414994 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-sonnet-3/project/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 19:25:33.021222092 +0000
+@@ -17,7 +17,14 @@
+         this.category = Objects.requireNonNull(category);
+         this.region = Objects.requireNonNull(region);
+         this.code = Objects.requireNonNull(code);
+-        this.hash = Objects.hash(category, region, code);
++        // String.hashCode collides for many article codes, so the code is mixed with a different function.
++        long h = 0xcbf29ce484222325L;
++        for (int i = 0; i < code.length(); i++) {
++            h = (h ^ code.charAt(i)) * 0x100000001b3L;
++        }
++        h = (h ^ category.ordinal()) * 0x100000001b3L;
++        h = (h ^ region.ordinal()) * 0x100000001b3L;
++        this.hash = (int) (h ^ (h >>> 32));
+     }
+ 
+     public Category category() {
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/ingest/src/main/java/ledger/ingest/Fields.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-sonnet-3/project/ingest/src/main/java/ledger/ingest/Fields.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/ingest/src/main/java/ledger/ingest/Fields.java	2026-12-01 13:40:00.808821389 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-sonnet-3/project/ingest/src/main/java/ledger/ingest/Fields.java	2026-12-01 19:22:35.165885384 +0000
+@@ -9,6 +9,8 @@
+  */
+ final class Fields {
+ 
++    private static final java.util.regex.Pattern RUNS = java.util.regex.Pattern.compile("[\\s\\u00A0]+");
++
+     private Fields() {
+     }
+ 
+@@ -26,6 +28,15 @@
+     }
+ 
+     static String clean(String field) {
+-        return field.replaceAll("[\\s\\u00A0]+", " ").strip();
++        int n = field.length();
++        boolean plain = n == 0 || (!Character.isWhitespace(field.charAt(0)) && !Character.isWhitespace(field.charAt(n - 1)));
++        for (int i = 0; plain && i < n; i++) {
++            char c = field.charAt(i);
++            plain = c == ' ' ? field.charAt(i - 1) != ' ' : c > ' ' && c != '\u00A0' && !Character.isWhitespace(c);
++        }
++        if (plain) {
++            return field;
++        }
++        return RUNS.matcher(field).replaceAll(" ").strip();
+     }
+ }
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/pricing/src/main/java/ledger/pricing/PriceRules.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-sonnet-3/project/pricing/src/main/java/ledger/pricing/PriceRules.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/pricing/src/main/java/ledger/pricing/PriceRules.java	2026-12-01 15:39:42.026246740 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-sonnet-3/project/pricing/src/main/java/ledger/pricing/PriceRules.java	2026-12-01 19:24:03.527970696 +0000
+@@ -62,8 +62,23 @@
+         return resolved.computeIfAbsent(new RuleKey(category, region, date, channels), this::scan);
+     }
+ 
++    private final Map<List<Object>, List<PriceRule>> candidates = new HashMap<>();
++
++    private List<PriceRule> candidates(Category category, Region region) {
++        return candidates.computeIfAbsent(List.of(category, region), _ -> {
++            List<PriceRule> list = new ArrayList<>();
++            for (PriceRule rule : rules) {
++                if ((rule.category() == null || rule.category() == category)
++                        && (rule.region() == null || rule.region() == region)) {
++                    list.add(rule);
++                }
++            }
++            return list;
++        });
++    }
++
+     private PriceRule scan(RuleKey key) {
+-        for (PriceRule rule : rules) {
++        for (PriceRule rule : candidates(key.category(), key.region())) {
+             if (rule.matches(key.category(), key.region(), key.date(), key.channels())) {
+                 return rule;
+             }
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/pricing/src/main/java/ledger/pricing/RuleKey.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-sonnet-3/project/pricing/src/main/java/ledger/pricing/RuleKey.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/pricing/src/main/java/ledger/pricing/RuleKey.java	2026-12-01 15:39:42.024348045 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-sonnet-3/project/pricing/src/main/java/ledger/pricing/RuleKey.java	2026-12-01 19:22:35.170226547 +0000
+@@ -1,6 +1,7 @@
+ package ledger.pricing;
+ 
+ import java.time.LocalDate;
++import java.util.Arrays;
+ 
+ import ledger.catalog.Category;
+ import ledger.catalog.Region;
+@@ -9,4 +10,18 @@
+  * What decides which price rule applies to a line.
+  */
+ record RuleKey(Category category, Region region, LocalDate date, String[] channels) {
++
++    @Override
++    public boolean equals(Object other) {
++        return other instanceof RuleKey key
++                && category == key.category
++                && region == key.region
++                && date.equals(key.date)
++                && Arrays.equals(channels, key.channels);
++    }
++
++    @Override
++    public int hashCode() {
++        return 31 * (31 * (31 * category.hashCode() + region.hashCode()) + date.hashCode()) + Arrays.hashCode(channels);
++    }
+ }

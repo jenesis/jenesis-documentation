@@ -1,0 +1,48 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/catalog/src/main/java/ledger/catalog/Sku.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-jfrsonnet-3/project/catalog/src/main/java/ledger/catalog/Sku.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 13:52:01.566414994 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-jfrsonnet-3/project/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 19:31:13.560135367 +0000
+@@ -17,7 +17,12 @@
+         this.category = Objects.requireNonNull(category);
+         this.region = Objects.requireNonNull(region);
+         this.code = Objects.requireNonNull(code);
+-        this.hash = Objects.hash(category, region, code);
++        int h = category.ordinal() * 31 + region.ordinal();
++        for (int i = 0; i < code.length(); i++) {
++            h = (h + code.charAt(i)) * 0x9E3779B1;
++            h ^= h >>> 15;
++        }
++        this.hash = h;
+     }
+ 
+     public Category category() {
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/pricing/src/main/java/ledger/pricing/RuleKey.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-jfrsonnet-3/project/pricing/src/main/java/ledger/pricing/RuleKey.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/pricing/src/main/java/ledger/pricing/RuleKey.java	2026-12-01 15:39:42.024348045 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-jfrsonnet-3/project/pricing/src/main/java/ledger/pricing/RuleKey.java	2026-12-01 19:30:25.369128380 +0000
+@@ -1,12 +1,25 @@
+ package ledger.pricing;
+ 
+ import java.time.LocalDate;
++import java.util.Arrays;
+ 
+ import ledger.catalog.Category;
+ import ledger.catalog.Region;
+ 
+ /**
+- * What decides which price rule applies to a line.
++ * What decides which price rule applies to a line. Equality is by the content of the channels.
+  */
+ record RuleKey(Category category, Region region, LocalDate date, String[] channels) {
++
++    @Override
++    public boolean equals(Object o) {
++        return o instanceof RuleKey k && category == k.category && region == k.region
++                && date.equals(k.date) && Arrays.equals(channels, k.channels);
++    }
++
++    @Override
++    public int hashCode() {
++        int h = 31 * (category == null ? 0 : category.hashCode()) + (region == null ? 0 : region.hashCode());
++        return 31 * (31 * h + date.hashCode()) + Arrays.hashCode(channels);
++    }
+ }
+Binary files /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/report/tests.jfr and /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-jfrsonnet-3/project/report/tests.jfr differ

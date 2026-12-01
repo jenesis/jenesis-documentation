@@ -1,0 +1,155 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/catalog/src/main/java/ledger/catalog/DiscountTable.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-jenesis-sonnet-2/project/catalog/src/main/java/ledger/catalog/DiscountTable.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/catalog/src/main/java/ledger/catalog/DiscountTable.java	2026-12-01 13:39:42.670356122 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-jenesis-sonnet-2/project/catalog/src/main/java/ledger/catalog/DiscountTable.java	2026-12-01 19:14:35.198240966 +0000
+@@ -31,10 +31,8 @@
+     public int percentFor(int quantity) {
+         int percent = 0;
+         for (Tier tier : tiers) {
+-            for (int step = 0; step < tiers.size(); step++) {
+-                if (tiers.get(step) == tier && quantity >= tier.threshold()) {
+-                    percent = tier.percent();
+-                }
++            if (quantity >= tier.threshold()) {
++                percent = tier.percent();
+             }
+         }
+         return percent;
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/catalog/src/main/java/ledger/catalog/Sku.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-jenesis-sonnet-2/project/catalog/src/main/java/ledger/catalog/Sku.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 13:52:01.566414994 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-jenesis-sonnet-2/project/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 19:16:55.403263299 +0000
+@@ -17,7 +17,17 @@
+         this.category = Objects.requireNonNull(category);
+         this.region = Objects.requireNonNull(region);
+         this.code = Objects.requireNonNull(code);
+-        this.hash = Objects.hash(category, region, code);
++        this.hash = mix(category.ordinal(), region.ordinal(), code);
++    }
++
++    private static int mix(int category, int region, String code) {
++        long h = 0xcbf29ce484222325L ^ (category * 31L + region);
++        for (int i = 0; i < code.length(); i++) {
++            h = (h ^ code.charAt(i)) * 0x100000001b3L;
++        }
++        h ^= h >>> 32;
++        h *= 0x9E3779B97F4A7C15L;
++        return (int) (h >>> 32);
+     }
+ 
+     public Category category() {
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/ingest/src/main/java/ledger/ingest/Fields.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-jenesis-sonnet-2/project/ingest/src/main/java/ledger/ingest/Fields.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/ingest/src/main/java/ledger/ingest/Fields.java	2026-12-01 13:40:00.808821389 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-jenesis-sonnet-2/project/ingest/src/main/java/ledger/ingest/Fields.java	2026-12-01 19:14:35.198280666 +0000
+@@ -26,6 +26,20 @@
+     }
+ 
+     static String clean(String field) {
+-        return field.replaceAll("[\\s\\u00A0]+", " ").strip();
++        StringBuilder out = new StringBuilder(field.length());
++        boolean blank = false;
++        for (int i = 0; i < field.length(); i++) {
++            char c = field.charAt(i);
++            if (c == ' ' || c == '\t' || c == '\n' || c == '\u000B' || c == '\f' || c == '\r' || c == '\u00A0') {
++                if (!blank) {
++                    out.append(' ');
++                }
++                blank = true;
++            } else {
++                out.append(c);
++                blank = false;
++            }
++        }
++        return out.toString().strip();
+     }
+ }
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/ingest/src/main/java/ledger/ingest/Holidays.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-jenesis-sonnet-2/project/ingest/src/main/java/ledger/ingest/Holidays.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/ingest/src/main/java/ledger/ingest/Holidays.java	2026-12-01 13:40:00.810372150 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-jenesis-sonnet-2/project/ingest/src/main/java/ledger/ingest/Holidays.java	2026-12-01 19:14:35.198807672 +0000
+@@ -13,6 +13,8 @@
+     private static final List<MonthDay> FIXED = List.of(
+             MonthDay.of(1, 1), MonthDay.of(5, 1), MonthDay.of(10, 3), MonthDay.of(12, 25), MonthDay.of(12, 26));
+ 
++    private static final java.util.Map<Integer, LocalDate> EASTER = new java.util.concurrent.ConcurrentHashMap<>();
++
+     private Holidays() {
+     }
+ 
+@@ -33,7 +35,8 @@
+                 return true;
+             }
+         }
+-        return day.equals(easterSunday(day.getYear()).plusDays(1)) || day.equals(easterSunday(day.getYear()).minusDays(2));
++        LocalDate easter = EASTER.computeIfAbsent(day.getYear(), Holidays::easterSunday);
++        return day.equals(easter.plusDays(1)) || day.equals(easter.minusDays(2));
+     }
+ 
+     static LocalDate easterSunday(int year) {
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/pricing/src/main/java/ledger/pricing/PriceRules.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-jenesis-sonnet-2/project/pricing/src/main/java/ledger/pricing/PriceRules.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/pricing/src/main/java/ledger/pricing/PriceRules.java	2026-12-01 15:39:42.026246740 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-jenesis-sonnet-2/project/pricing/src/main/java/ledger/pricing/PriceRules.java	2026-12-01 19:15:06.680077892 +0000
+@@ -62,8 +62,23 @@
+         return resolved.computeIfAbsent(new RuleKey(category, region, date, channels), this::scan);
+     }
+ 
++    private record Slot(Category category, Region region, LocalDate date) {
++    }
++
++    private final Map<Slot, List<PriceRule>> candidates = new HashMap<>();
++
+     private PriceRule scan(RuleKey key) {
+-        for (PriceRule rule : rules) {
++        List<PriceRule> slot = candidates.computeIfAbsent(new Slot(key.category(), key.region(), key.date()), k -> {
++            List<PriceRule> found = new ArrayList<>();
++            for (PriceRule rule : rules) {
++                if (rule.matches(k.category(), k.region(), k.date(), new String[0]) || rule.channel() != null
++                        && rule.matches(k.category(), k.region(), k.date(), new String[] {rule.channel()})) {
++                    found.add(rule);
++                }
++            }
++            return found;
++        });
++        for (PriceRule rule : slot) {
+             if (rule.matches(key.category(), key.region(), key.date(), key.channels())) {
+                 return rule;
+             }
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/pricing/src/main/java/ledger/pricing/RuleKey.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-jenesis-sonnet-2/project/pricing/src/main/java/ledger/pricing/RuleKey.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/pricing/src/main/java/ledger/pricing/RuleKey.java	2026-12-01 15:39:42.024348045 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-jenesis-sonnet-2/project/pricing/src/main/java/ledger/pricing/RuleKey.java	2026-12-01 19:14:35.198117068 +0000
+@@ -9,4 +9,15 @@
+  * What decides which price rule applies to a line.
+  */
+ record RuleKey(Category category, Region region, LocalDate date, String[] channels) {
++
++    @Override
++    public boolean equals(Object other) {
++        return other instanceof RuleKey key && category == key.category && region == key.region
++                && date.equals(key.date) && java.util.Arrays.equals(channels, key.channels);
++    }
++
++    @Override
++    public int hashCode() {
++        return java.util.Objects.hash(category, region, date, java.util.Arrays.hashCode(channels));
++    }
+ }
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/report/src/main/java/ledger/report/CurrencyFormat.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-jenesis-sonnet-2/project/report/src/main/java/ledger/report/CurrencyFormat.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/report/src/main/java/ledger/report/CurrencyFormat.java	2026-12-01 15:40:29.986172173 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-jenesis-sonnet-2/project/report/src/main/java/ledger/report/CurrencyFormat.java	2026-12-01 19:14:35.199420661 +0000
+@@ -12,12 +12,16 @@
+  */
+ final class CurrencyFormat {
+ 
++    private static final NumberFormat FORMAT = NumberFormat.getCurrencyInstance(Locale.GERMANY);
++
++    static {
++        FORMAT.setCurrency(Currency.getInstance("EUR"));
++    }
++
+     private CurrencyFormat() {
+     }
+ 
+     static String euros(Money money) {
+-        NumberFormat format = NumberFormat.getCurrencyInstance(Locale.GERMANY);
+-        format.setCurrency(Currency.getInstance("EUR"));
+-        return format.format(BigDecimal.valueOf(money.cents(), 2));
++        return FORMAT.format(BigDecimal.valueOf(money.cents(), 2));
+     }
+ }
