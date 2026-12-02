@@ -67,7 +67,10 @@ if [ "$ARM" = maven ]; then
   printf '#!/bin/sh\nexec python3 %q maven %q "$@"\n' "$HERE/lib/wrap.py" "$MAVEN" > "$RUN/bin/mvn"
   cp "$HERE/lib/agents-maven.md" "$RUN/project/AGENTS.md"
   [ "$VARIANT" = briefed ] && cat "$HERE/lib/agents-maven-briefed.md" >> "$RUN/project/AGENTS.md"
-  case "$VARIANT" in jfr*) cat "$HERE/lib/agents-maven-jfr.md" >> "$RUN/project/AGENTS.md" ;; esac
+  # A task whose build passes the test JVM's options its own way says how to record it in its own paragraph.
+  case "$VARIANT" in jfr*)
+    if [ -f "$HERE/tasks/$TASK/agents-maven-jfr.md" ]; then cat "$HERE/tasks/$TASK/agents-maven-jfr.md"; else cat "$HERE/lib/agents-maven-jfr.md"; fi >> "$RUN/project/AGENTS.md" ;;
+  esac
   [ "$VARIANT" = cache ] && mkdir -p "$RUN/project/.mvn" && cp "$HERE/lib/extensions.xml" "$RUN/project/.mvn/extensions.xml"
 else
   mkdir -p "$RUN/project/build" && cp -a "$(engine)" "$RUN/project/build/jenesis"

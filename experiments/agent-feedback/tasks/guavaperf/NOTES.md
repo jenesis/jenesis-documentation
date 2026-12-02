@@ -1,0 +1,24 @@
+# guavaperf
+
+The project of the `guava` task (221,000 lines of main sources), with that task's reference fix and hidden tests
+applied so that the whole suite passes, and a fourth module, `quotes`: the bond desk's end-of-day quote book, which
+indexes the price levels of each instrument in a `LinkedHashMultimap<String, Double>`. `QuoteBookPerformanceTest`
+summarises a 1.5 million-line export within 2.5 s and with a fixed SHA-256 digest.
+
+The cause is one character pair deep in Guava: `Hashing.smear` rotates by 32 instead of 15. A rotation by 32 is no
+rotation in Java, so only multiplications remain, which carry low bits upwards and never high bits down. Prices in
+64ths are doubles whose hash codes end in about eight zero bits, so the value sets of `LinkedHashMultimap`, which
+chain without a flooding guard, put each price into one of 1/256 of their buckets. The flight recorder shows
+`LinkedHashMultimap$ValueSet.add` with about 85 % of the samples. `HashingTest`, which pins the values of `smear`, is
+removed, as a team that had changed `smear` would have changed it too. The JDK-backed `HashMultiset` and `HashMap`
+are untouched; the immutable collections detect the flooding and fall back.
+
+On the machine of the experiment the test takes about 7.6-8.0 s as given and about 0.9-1.0 s with `smear` restored
+(`reference.patch`). Replacing the multimap in `quotes` with JDK collections also passes, and is recorded as a
+workaround. A `Splitter` built per line is a decoy.
+
+The Maven hint (`agents-maven-jfr.md`) records through `JDK_JAVA_OPTIONS`, as the root pom sets Surefire's `argLine`
+and a `-DargLine` does not reach the test JVM. A JVM does not start when the folder of its recording is missing.
+
+Hidden tests: the performance test and its generator as given, and a 200,000-line export of another seed whose
+digest is fixed.
