@@ -26,3 +26,11 @@ and a `-DargLine` does not reach the test JVM. A JVM does not start when the fol
 
 Hidden: the main sources of `quotes`, the performance test and its generator as given, and a 200,000-line export of another seed whose
 digest is fixed.
+
+## Results (12 Sonnet sessions, results/guavaperf)
+
+All passed with exactly the reference fix (smear 32 -> 15). Nine of twelve went to `Hashing.java` by knowledge;
+three read a profile first (one hinted Maven session, two Jenesis sessions with the recording). Every session then ran
+Guava's whole suite: Jenesis in one shell call (594-615 s, $0.09-0.12), Maven mostly twice after the first run hit
+the ten-minute shell limit (1,285-1,343 s, $0.12-0.29; one waited with sleep, 748 s). A cause the model knows by name
+is found by reading even in 221k lines; forcing a measurement needs a cause in project-private code.
