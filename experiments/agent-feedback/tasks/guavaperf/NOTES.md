@@ -14,11 +14,15 @@ removed, as a team that had changed `smear` would have changed it too. The JDK-b
 are untouched; the immutable collections detect the flooding and fall back.
 
 On the machine of the experiment the test takes about 7.6-8.0 s as given and about 0.9-1.0 s with `smear` restored
-(`reference.patch`). Replacing the multimap in `quotes` with JDK collections also passes, and is recorded as a
-workaround. A `Splitter` built per line is a decoy.
+(`reference.patch`). A `Splitter` built per line is a decoy.
+
+The issue says to leave `quotes/` unchanged, and `hidden/` holds its main sources as well, so a run is judged with the
+module as given and only a fix in Guava passes. A first session without that rule (`results/guavaperf-v1/`) read the
+60 lines of `quotes`, guessed that doubles in Guava's hash collections were the problem and replaced the multimap
+with JDK collections in 53 s, without a measurement.
 
 The Maven hint (`agents-maven-jfr.md`) records through `JDK_JAVA_OPTIONS`, as the root pom sets Surefire's `argLine`
 and a `-DargLine` does not reach the test JVM. A JVM does not start when the folder of its recording is missing.
 
-Hidden tests: the performance test and its generator as given, and a 200,000-line export of another seed whose
+Hidden: the main sources of `quotes`, the performance test and its generator as given, and a 200,000-line export of another seed whose
 digest is fixed.
