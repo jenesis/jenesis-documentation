@@ -144,7 +144,7 @@ jbang app install jenesis-make@jenesis/jenesis   # put jenesis-make on the path
 Each alias runs the release the catalogue names, from Maven Central, on Java 25 or newer - JBang downloads a
 newer JDK where the machine's own is older. JBang fetches the catalogue again once its copy is twelve hours
 old, or at once under `--fresh`, so an alias follows the releases. To stay on one release, name it instead:
-`jbang --java 25+ --main build.jenesis.Make build.jenesis:build.jenesis:0.18.2`.
+`jbang --java 25+ --main build.jenesis.Make build.jenesis:build.jenesis:0.19.0`.
 
 This route checks less than the others, in three ways:
 
