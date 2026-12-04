@@ -1,0 +1,5 @@
+maven	1795917490.195	2.170	1	1312	-o -q install -DskipTests -pl wicket-core
+maven	1795917492.397	2.102	1	1880	-o test -pl wicket-core-tests -Dtest=ResourceAuthorizationTest
+maven	1795917496.320	20.869	0	38807	-o test -pl wicket-core-tests -am -Dtest=ResourceAuthorizationTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795917519.750	2.127	1	5419	-o test -pl wicket-core -amd -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795917525.991	165.762	0	270733	-o test -pl wicket-core -am -amd -Dsurefire.failIfNoSpecifiedTests=false

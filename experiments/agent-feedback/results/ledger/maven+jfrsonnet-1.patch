@@ -1,0 +1,52 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/catalog/src/main/java/ledger/catalog/Sku.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-maven-jfrsonnet-1/project/catalog/src/main/java/ledger/catalog/Sku.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 13:52:01.566414994 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-maven-jfrsonnet-1/project/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 14:02:17.813781308 +0000
+@@ -6,7 +6,7 @@
+  * A stock keeping unit: what a line of an order sells, in the region it is sold in. Two SKUs are the same when they
+  * name the same article of the same category in the same region.
+  */
+-public final class Sku {
++public final class Sku implements Comparable<Sku> {
+ 
+     private final Category category;
+     private final Region region;
+@@ -44,6 +44,16 @@
+                 && code.equals(sku.code);
+     }
+ 
++    /** Consistent with equals; lets HashMap order colliding keys instead of scanning them. */
++    @Override
++    public int compareTo(Sku other) {
++        int c = code.compareTo(other.code);
++        if (c == 0) {
++            c = category.compareTo(other.category);
++        }
++        return c != 0 ? c : region.compareTo(other.region);
++    }
++
+     @Override
+     public int hashCode() {
+         return hash;
+Binary files /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/catalog/tests.jfr and /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-maven-jfrsonnet-1/project/catalog/tests.jfr differ
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/ingest/src/main/java/ledger/ingest/Fields.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-maven-jfrsonnet-1/project/ingest/src/main/java/ledger/ingest/Fields.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/ingest/src/main/java/ledger/ingest/Fields.java	2026-12-01 13:40:00.808821389 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-maven-jfrsonnet-1/project/ingest/src/main/java/ledger/ingest/Fields.java	2026-12-01 14:02:48.375316165 +0000
+@@ -9,6 +9,8 @@
+  */
+ final class Fields {
+ 
++    private static final java.util.regex.Pattern WHITESPACE = java.util.regex.Pattern.compile("[\\s\\u00A0]+");
++
+     private Fields() {
+     }
+ 
+@@ -26,6 +28,6 @@
+     }
+ 
+     static String clean(String field) {
+-        return field.replaceAll("[\\s\\u00A0]+", " ").strip();
++        return WHITESPACE.matcher(field).replaceAll(" ").strip();
+     }
+ }
+Binary files /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/ingest/tests.jfr and /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-maven-jfrsonnet-1/project/ingest/tests.jfr differ
+Binary files /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/report/tests.jfr and /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-maven-jfrsonnet-1/project/report/tests.jfr differ

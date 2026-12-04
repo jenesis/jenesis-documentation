@@ -1,0 +1,136 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/netty/transport/src/main/java/io/netty/channel/SingleThreadIoEventLoop.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/netty-maven-cache-3/project/transport/src/main/java/io/netty/channel/SingleThreadIoEventLoop.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/netty/transport/src/main/java/io/netty/channel/SingleThreadIoEventLoop.java	2026-11-27 10:01:17.213499501 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/netty-maven-cache-3/project/transport/src/main/java/io/netty/channel/SingleThreadIoEventLoop.java	2026-11-28 17:18:39.673984172 +0000
+@@ -51,7 +51,10 @@
+         @Override
+         public boolean canBlock() {
+             assert inEventLoop();
+-            return !hasTasks() && !hasScheduledTasks();
++            // If a suspension was requested and is possible we must not block: the wakeup() done by trySuspend()
++            // may have been missed by the IoHandler if it was not blocked yet at that moment (e.g. epoll only
++            // reacts to a wakeup while it is actually waiting), which would leave the thread blocked forever.
++            return !hasTasks() && !hasScheduledTasks() && !canSuspend();
+         }
+ 
+         @Override
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/netty/transport/src/test/java/io/netty/channel/SingleThreadIoEventLoopTest.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/netty-maven-cache-3/project/transport/src/test/java/io/netty/channel/SingleThreadIoEventLoopTest.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/netty/transport/src/test/java/io/netty/channel/SingleThreadIoEventLoopTest.java	2026-11-27 10:01:17.213499501 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/netty-maven-cache-3/project/transport/src/test/java/io/netty/channel/SingleThreadIoEventLoopTest.java	2026-11-28 17:18:03.698724028 +0000
+@@ -213,6 +213,117 @@
+         loop.shutdownGracefully();
+     }
+ 
++    @Test
++    void testSuspendRequestedWhileAboutToBlock() throws Exception {
++        final CountDownLatch aboutToBlock = new CountDownLatch(1);
++        final CountDownLatch suspendRequested = new CountDownLatch(1);
++        TestThreadFactory threadFactory = new TestThreadFactory();
++        IoEventLoop loop = new SingleThreadIoEventLoop(null, threadFactory, new IoHandlerFactory() {
++            @Override
++            public IoHandler newHandler(ThreadAwareExecutor ioExecutor) {
++                return new WakeupOnlyWhileBlockedIoHandler(aboutToBlock, suspendRequested);
++            }
++
++            @Override
++            public boolean isChangingThreadSupported() {
++                // Required for suspension support.
++                return true;
++            }
++        });
++        try {
++            CountDownLatch taskRan = new CountDownLatch(1);
++            loop.execute(taskRan::countDown);
++            assertTrue(taskRan.await(5, TimeUnit.SECONDS));
++            Thread thread = threadFactory.threads.take();
++
++            // Request the suspension while the IoHandler is just about to block, so its wakeup() is a no-op.
++            assertTrue(aboutToBlock.await(5, TimeUnit.SECONDS));
++            assertTrue(loop.trySuspend());
++            assertTrue(loop.isSuspended());
++            suspendRequested.countDown();
++
++            thread.join(TimeUnit.SECONDS.toMillis(5));
++            assertFalse(thread.isAlive(), "Thread of suspended loop is still alive");
++            assertTrue(loop.isSuspended());
++        } finally {
++            suspendRequested.countDown();
++            loop.shutdownGracefully(0, 0, TimeUnit.SECONDS).sync();
++        }
++    }
++
++    /**
++     * {@link IoHandler} that behaves like the epoll one: a wakeup is only seen while it is actually blocked.
++     */
++    private static final class WakeupOnlyWhileBlockedIoHandler implements IoHandler {
++        private final Semaphore semaphore = new Semaphore(0);
++        private final AtomicBoolean blocked = new AtomicBoolean();
++        private final CountDownLatch aboutToBlock;
++        private final CountDownLatch suspendRequested;
++        private boolean first = true;
++
++        WakeupOnlyWhileBlockedIoHandler(CountDownLatch aboutToBlock, CountDownLatch suspendRequested) {
++            this.aboutToBlock = aboutToBlock;
++            this.suspendRequested = suspendRequested;
++        }
++
++        @Override
++        public int run(IoHandlerContext context) {
++            if (!context.canBlock()) {
++                return 0;
++            }
++            if (first) {
++                first = false;
++                aboutToBlock.countDown();
++                try {
++                    suspendRequested.await();
++                } catch (InterruptedException e) {
++                    Thread.currentThread().interrupt();
++                    return 0;
++                }
++            }
++            blocked.set(true);
++            if (!context.canBlock()) {
++                blocked.set(false);
++                return 0;
++            }
++            try {
++                semaphore.acquire();
++            } catch (InterruptedException e) {
++                Thread.currentThread().interrupt();
++            } finally {
++                blocked.set(false);
++            }
++            return 0;
++        }
++
++        @Override
++        public void wakeup() {
++            if (blocked.compareAndSet(true, false)) {
++                semaphore.release();
++            }
++        }
++
++        @Override
++        public void prepareToDestroy() {
++            // NOOP
++        }
++
++        @Override
++        public void destroy() {
++            // NOOP
++        }
++
++        @Override
++        public IoRegistration register(IoHandle handle) {
++            throw new UnsupportedOperationException();
++        }
++
++        @Override
++        public boolean isCompatible(Class<? extends IoHandle> handleType) {
++            return false;
++        }
++    }
++
+     private static class TestIoHandler implements IoHandler {
+         private final Semaphore semaphore = new Semaphore(0);
+         private final ThreadAwareExecutor executor;

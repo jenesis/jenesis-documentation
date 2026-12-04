@@ -1,0 +1,57 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/catalog/src/main/java/ledger/catalog/Sku.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-jfrsonnet-1/project/catalog/src/main/java/ledger/catalog/Sku.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 13:52:01.566414994 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-jfrsonnet-1/project/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 19:10:05.014130741 +0000
+@@ -17,7 +17,18 @@
+         this.category = Objects.requireNonNull(category);
+         this.region = Objects.requireNonNull(region);
+         this.code = Objects.requireNonNull(code);
+-        this.hash = Objects.hash(category, region, code);
++        this.hash = hash(category, region, code);
++    }
++
++    // String.hashCode collides massively on the codes of the export, so the code is mixed in with FNV-1a instead.
++    private static int hash(Category category, Region region, String code) {
++        int h = 0x811C9DC5;
++        for (int i = 0; i < code.length(); i++) {
++            h = (h ^ code.charAt(i)) * 0x01000193;
++        }
++        h = (h ^ category.ordinal()) * 0x01000193;
++        h = (h ^ region.ordinal()) * 0x01000193;
++        return h ^ (h >>> 16);
+     }
+ 
+     public Category category() {
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/pricing/src/main/java/ledger/pricing/RuleKey.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-jfrsonnet-1/project/pricing/src/main/java/ledger/pricing/RuleKey.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/pricing/src/main/java/ledger/pricing/RuleKey.java	2026-12-01 15:39:42.024348045 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-jfrsonnet-1/project/pricing/src/main/java/ledger/pricing/RuleKey.java	2026-12-01 19:09:13.865784094 +0000
+@@ -1,12 +1,28 @@
+ package ledger.pricing;
+ 
+ import java.time.LocalDate;
++import java.util.Arrays;
+ 
+ import ledger.catalog.Category;
+ import ledger.catalog.Region;
+ 
+ /**
+- * What decides which price rule applies to a line.
++ * What decides which price rule applies to a line. Channels are compared by content.
+  */
+ record RuleKey(Category category, Region region, LocalDate date, String[] channels) {
++
++    RuleKey {
++        channels = channels.clone();
++    }
++
++    @Override
++    public boolean equals(Object o) {
++        return o instanceof RuleKey k && category == k.category && region == k.region
++                && date.equals(k.date) && Arrays.equals(channels, k.channels);
++    }
++
++    @Override
++    public int hashCode() {
++        return ((category.hashCode() * 31 + region.hashCode()) * 31 + date.hashCode()) * 31 + Arrays.hashCode(channels);
++    }
+ }
+Binary files /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/report/tests.jfr and /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-jfrsonnet-1/project/report/tests.jfr differ

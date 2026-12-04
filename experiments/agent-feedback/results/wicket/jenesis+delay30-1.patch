@@ -1,0 +1,299 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/delaywork/base/wicket/build.jenesis/process-test.properties /home/user/delaywork/runs/wicket-jenesis-delay30-1/project/build.jenesis/process-test.properties
+--- /home/user/delaywork/base/wicket/build.jenesis/process-test.properties	1970-01-01 00:00:00.000000000 +0000
++++ /home/user/delaywork/runs/wicket-jenesis-delay30-1/project/build.jenesis/process-test.properties	2026-11-29 18:16:41.276513646 +0000
+@@ -0,0 +1,2 @@
++--add-opens=java.base/jdk.internal.loader=ALL-UNNAMED\njava.base/java.lang=ALL-UNNAMED\njava.base/java.lang.reflect=ALL-UNNAMED\njava.base/java.io=ALL-UNNAMED
++--add-modules=ALL-SYSTEM
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/delaywork/base/wicket/jenesis.properties /home/user/delaywork/runs/wicket-jenesis-delay30-1/project/jenesis.properties
+--- /home/user/delaywork/base/wicket/jenesis.properties	1970-01-01 00:00:00.000000000 +0000
++++ /home/user/delaywork/runs/wicket-jenesis-delay30-1/project/jenesis.properties	2026-11-29 18:16:41.276513646 +0000
+@@ -0,0 +1,5 @@
++# What the root pom configures on maven-surefire-plugin and Jenesis does not read from a plugin block:
++# <includes><include>**/*Test.java</include></includes>, so a class whose name does not end in Test is no test.
++jenesis.test.exclude=.*(?<!Test)
++# Surefire runs the tests against target/classes and target/test-classes; tests here open their resources as files.
++jenesis.test.jars=false
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/delaywork/base/wicket/wicket-core/src/main/java/org/apache/wicket/markup/html/image/resource/LocalizedImageResource.java /home/user/delaywork/runs/wicket-jenesis-delay30-1/project/wicket-core/src/main/java/org/apache/wicket/markup/html/image/resource/LocalizedImageResource.java
+--- /home/user/delaywork/base/wicket/wicket-core/src/main/java/org/apache/wicket/markup/html/image/resource/LocalizedImageResource.java	2026-11-29 18:18:51.528001223 +0000
++++ /home/user/delaywork/runs/wicket-jenesis-delay30-1/project/wicket-core/src/main/java/org/apache/wicket/markup/html/image/resource/LocalizedImageResource.java	2026-11-29 19:05:56.704527396 +0000
+@@ -27,6 +27,7 @@
+ import org.apache.wicket.markup.html.border.Border;
+ import org.apache.wicket.request.cycle.RequestCycle;
+ import org.apache.wicket.request.mapper.parameter.PageParameters;
++import org.apache.wicket.request.handler.resource.ResourceRequestHandler;
+ import org.apache.wicket.request.resource.IResource;
+ import org.apache.wicket.request.resource.IResource.Attributes;
+ import org.apache.wicket.request.resource.PackageResourceReference;
+@@ -194,6 +195,14 @@
+ 	public final void onResourceRequested(PageParameters parameters)
+ 	{
+ 		bind();
++		if (parameters == null)
++		{
++			parameters = new PageParameters();
++		}
++		if (ResourceRequestHandler.authorize(resource, parameters) == false)
++		{
++			return;
++		}
+ 		RequestCycle requestCycle = RequestCycle.get();
+ 		Attributes attributes = new Attributes(requestCycle.getRequest(),
+ 			requestCycle.getResponse(), parameters);
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/delaywork/base/wicket/wicket-core/src/main/java/org/apache/wicket/markup/html/link/ResourceLink.java /home/user/delaywork/runs/wicket-jenesis-delay30-1/project/wicket-core/src/main/java/org/apache/wicket/markup/html/link/ResourceLink.java
+--- /home/user/delaywork/base/wicket/wicket-core/src/main/java/org/apache/wicket/markup/html/link/ResourceLink.java	2026-11-29 18:18:51.528001223 +0000
++++ /home/user/delaywork/runs/wicket-jenesis-delay30-1/project/wicket-core/src/main/java/org/apache/wicket/markup/html/link/ResourceLink.java	2026-11-29 19:05:56.707575056 +0000
+@@ -19,6 +19,7 @@
+ import org.apache.wicket.IRequestListener;
+ import org.apache.wicket.request.cycle.RequestCycle;
+ import org.apache.wicket.request.handler.resource.ResourceReferenceRequestHandler;
++import org.apache.wicket.request.handler.resource.ResourceRequestHandler;
+ import org.apache.wicket.request.mapper.parameter.PageParameters;
+ import org.apache.wicket.request.resource.IResource;
+ import org.apache.wicket.request.resource.IResource.Attributes;
+@@ -149,8 +150,13 @@
+ 	@Override
+ 	public final void onRequest()
+ 	{
++		PageParameters parameters = new PageParameters();
++		if (ResourceRequestHandler.authorize(resource, parameters) == false)
++		{
++			return;
++		}
+ 		Attributes a = new Attributes(RequestCycle.get().getRequest(), RequestCycle.get()
+-			.getResponse(), null);
++			.getResponse(), parameters);
+ 		resource.respond(a);
+ 		
+ 		super.onRequest();
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/delaywork/base/wicket/wicket-core/src/main/java/org/apache/wicket/request/handler/resource/ResourceRequestHandler.java /home/user/delaywork/runs/wicket-jenesis-delay30-1/project/wicket-core/src/main/java/org/apache/wicket/request/handler/resource/ResourceRequestHandler.java
+--- /home/user/delaywork/base/wicket/wicket-core/src/main/java/org/apache/wicket/request/handler/resource/ResourceRequestHandler.java	2026-11-29 18:18:51.140260296 +0000
++++ /home/user/delaywork/runs/wicket-jenesis-delay30-1/project/wicket-core/src/main/java/org/apache/wicket/request/handler/resource/ResourceRequestHandler.java	2026-11-29 19:05:49.282511404 +0000
+@@ -55,6 +55,31 @@
+ 
+ 	private void authorize()
+ 	{
++		authorize(resource, parameters);
++	}
++
++	/**
++	 * Asks the authorization strategy whether the given resource may be served and, if it may
++	 * not, notifies the application's {@link org.apache.wicket.authorization.IUnauthorizedResourceRequestListener}.
++	 * <p>
++	 * Components and behaviors that serve a resource from their own listener URL have to call
++	 * this before letting the resource respond, and must not respond if it returns
++	 * {@code false}.
++	 * 
++	 * @param resource
++	 *            the resource about to be served
++	 * @param parameters
++	 *            the resource parameters, {@code null} is treated as empty parameters
++	 * @return {@code true} if the resource may be served
++	 */
++	public static boolean authorize(IResource resource, PageParameters parameters)
++	{
++		Args.notNull(resource, "resource");
++		if (parameters == null)
++		{
++			parameters = new PageParameters();
++		}
++
+ 		IAuthorizationStrategy authorizationStrategy = null;
+ 		if (Session.exists())
+ 		{
+@@ -75,7 +100,9 @@
+ 			{
+ 				new DefaultUnauthorizedResourceRequestListener().onUnauthorizedRequest(resource, parameters);
+ 			}
++			return false;
+ 		}
++		return true;
+ 	}
+ 
+ 	/**
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/delaywork/base/wicket/wicket-core-tests/src/test/java/org/apache/wicket/markup/html/link/ResourceLinkTest.java /home/user/delaywork/runs/wicket-jenesis-delay30-1/project/wicket-core-tests/src/test/java/org/apache/wicket/markup/html/link/ResourceLinkTest.java
+--- /home/user/delaywork/base/wicket/wicket-core-tests/src/test/java/org/apache/wicket/markup/html/link/ResourceLinkTest.java	2026-11-29 18:18:51.061522003 +0000
++++ /home/user/delaywork/runs/wicket-jenesis-delay30-1/project/wicket-core-tests/src/test/java/org/apache/wicket/markup/html/link/ResourceLinkTest.java	2026-11-29 19:07:20.935080421 +0000
+@@ -16,9 +16,25 @@
+  */
+ package org.apache.wicket.markup.html.link;
+ 
++import static org.junit.jupiter.api.Assertions.assertEquals;
+ import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertNotNull;
++import static org.junit.jupiter.api.Assertions.assertSame;
+ import static org.junit.jupiter.api.Assertions.assertTrue;
+ 
++import java.util.ArrayList;
++import java.util.List;
++
++import jakarta.servlet.http.HttpServletResponse;
++
++import org.apache.wicket.authorization.IAuthorizationStrategy;
++import org.apache.wicket.markup.html.image.Image;
++import org.apache.wicket.markup.html.WebPage;
++import org.apache.wicket.markup.IMarkupResourceStreamProvider;
++import org.apache.wicket.MarkupContainer;
++import org.apache.wicket.request.mapper.parameter.PageParameters;
++import org.apache.wicket.util.resource.IResourceStream;
++import org.apache.wicket.util.resource.StringResourceStream;
+ import org.apache.wicket.request.resource.CharSequenceResource;
+ import org.apache.wicket.request.resource.IResource;
+ import org.apache.wicket.request.resource.ResourceReference;
+@@ -65,4 +81,127 @@
+ 
+ 		assertFalse(page.isPageStateless());
+ 	}
++
++	private final List<IResource> asked = new ArrayList<>();
++
++	private void authorize(boolean allowed)
++	{
++		tester.getApplication().getSecuritySettings().setAuthorizationStrategy(
++			new IAuthorizationStrategy.AllowAllAuthorizationStrategy()
++			{
++				@Override
++				public boolean isResourceAuthorized(IResource r, PageParameters parameters)
++				{
++					assertNotNull(parameters);
++					asked.add(r);
++					return allowed;
++				}
++			});
++	}
++
++	/**
++	 * A refused resource given directly to the link is not served.
++	 */
++	@Test
++	public void unauthorizedResource()
++	{
++		authorize(false);
++		boolean[] clicked = { false };
++		tester.startPage(new LinkPage(new ResourceLink<Void>("link", resource)
++		{
++			@Override
++			public void onClick()
++			{
++				clicked[0] = true;
++			}
++		}));
++		tester.clickLink("link", false);
++
++		assertEquals(HttpServletResponse.SC_FORBIDDEN, tester.getLastResponse().getStatus());
++		assertFalse(tester.getLastResponseAsString().contains("DATA"));
++		assertFalse(clicked[0]);
++		assertEquals(1, asked.size());
++		assertSame(resource, asked.get(0));
++	}
++
++	/**
++	 * An allowed resource given directly to the link is served.
++	 */
++	@Test
++	public void authorizedResource()
++	{
++		authorize(true);
++		tester.startPage(new PageWithResourceLink(resource));
++		tester.clickLink("link", false);
++
++		assertEquals(HttpServletResponse.SC_OK, tester.getLastResponse().getStatus());
++		assertEquals("DATA", tester.getLastResponseAsString());
++		assertEquals(1, asked.size());
++		assertSame(resource, asked.get(0));
++	}
++
++	/**
++	 * A refused resource given directly to an image is not served.
++	 */
++	@Test
++	public void unauthorizedImageResource()
++	{
++		authorize(false);
++		ImagePage page = new ImagePage(resource);
++		tester.startPage(page);
++		tester.executeListener(page.get("image"));
++
++		assertEquals(HttpServletResponse.SC_FORBIDDEN, tester.getLastResponse().getStatus());
++		assertFalse(tester.getLastResponseAsString().contains("DATA"));
++		assertEquals(1, asked.size());
++		assertSame(resource, asked.get(0));
++	}
++
++	/**
++	 * An image with srcset asks about every resource it serves.
++	 */
++	@Test
++	public void authorizedImageResourceWithSrcSet()
++	{
++		authorize(true);
++		IResource other = new CharSequenceResource("text", "MORE");
++		ImagePage page = new ImagePage(resource, other);
++		tester.startPage(page);
++		tester.executeListener(page.get("image"));
++
++		assertEquals(HttpServletResponse.SC_OK, tester.getLastResponse().getStatus());
++		assertEquals(2, asked.size());
++		assertSame(resource, asked.get(0));
++		assertSame(other, asked.get(1));
++	}
++
++	private static class ImagePage extends WebPage implements IMarkupResourceStreamProvider
++	{
++		ImagePage(IResource resource, IResource... resources)
++		{
++			add(new Image("image", resource, resources));
++		}
++
++		@Override
++		public IResourceStream getMarkupResourceStream(MarkupContainer container,
++			Class<?> containerClass)
++		{
++			return new StringResourceStream("<html><body><img wicket:id=\"image\"/></body></html>");
++		}
++	}
++
++	private static class LinkPage extends WebPage implements IMarkupResourceStreamProvider
++	{
++		LinkPage(ResourceLink<?> link)
++		{
++			add(link);
++		}
++
++		@Override
++		public IResourceStream getMarkupResourceStream(MarkupContainer container,
++			Class<?> containerClass)
++		{
++			return new StringResourceStream("<html><body><a wicket:id=\"link\">x</a></body></html>");
++		}
++	}
+ }
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/delaywork/base/wicket/wicket-extensions/src/main/java/org/apache/wicket/extensions/ajax/AjaxDownloadBehavior.java /home/user/delaywork/runs/wicket-jenesis-delay30-1/project/wicket-extensions/src/main/java/org/apache/wicket/extensions/ajax/AjaxDownloadBehavior.java
+--- /home/user/delaywork/base/wicket/wicket-extensions/src/main/java/org/apache/wicket/extensions/ajax/AjaxDownloadBehavior.java	2026-11-29 18:18:51.552001225 +0000
++++ /home/user/delaywork/runs/wicket-jenesis-delay30-1/project/wicket-extensions/src/main/java/org/apache/wicket/extensions/ajax/AjaxDownloadBehavior.java	2026-11-29 19:05:56.708099369 +0000
+@@ -31,6 +31,7 @@
+ import org.apache.wicket.request.Response;
+ import org.apache.wicket.request.cycle.RequestCycle;
+ import org.apache.wicket.request.handler.resource.ResourceReferenceRequestHandler;
++import org.apache.wicket.request.handler.resource.ResourceRequestHandler;
+ import org.apache.wicket.request.http.WebResponse;
+ import org.apache.wicket.request.mapper.parameter.PageParameters;
+ import org.apache.wicket.request.resource.ContentDisposition;
+@@ -374,11 +375,17 @@
+ 		@Override
+ 		public void onRequest()
+ 		{
++			final PageParameters parameters = new PageParameters();
++			if (ResourceRequestHandler.authorize(resource, parameters) == false)
++			{
++				return;
++			}
++
+ 			final RequestCycle requestCycle = RequestCycle.get();
+ 			final Response response = requestCycle.getResponse();
+ 			((WebResponse) response).addCookie(cookie(getName(), sameSite));
+ 
+-			Attributes a = new Attributes(requestCycle.getRequest(), response, null);
++			Attributes a = new Attributes(requestCycle.getRequest(), response, parameters);
+ 
+ 			resource.respond(a);
+ 		}

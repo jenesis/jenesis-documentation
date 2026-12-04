@@ -1,0 +1,4 @@
+maven	1795963537.837	3.864	0	428	-B -q package -DskipTests
+maven	1795963977.711	4.514	0	428	-B -q package -DskipTests
+maven	1795963987.394	3.768	0	428	-B -q package -DskipTests
+maven	1795963991.192	3.477	0	428	-B -q test

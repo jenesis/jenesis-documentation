@@ -1,0 +1,138 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/netty/build.jenesis/process-test.properties /home/user/work/runs/netty-jenesis-delay30-2/project/build.jenesis/process-test.properties
+--- /home/user/work/base/netty/build.jenesis/process-test.properties	1970-01-01 00:00:00.000000000 +0000
++++ /home/user/work/runs/netty-jenesis-delay30-2/project/build.jenesis/process-test.properties	2026-11-29 18:16:41.274466156 +0000
+@@ -0,0 +1,10 @@
++-server
++-dsa
++-da
++-ea\:io.netty...
++-XX\:+HeapDumpOnOutOfMemoryError
++-Djunit.jupiter.extensions.autodetection.enabled=true
++-Dio.netty.bootstrap.extensions=serviceload
++-Dio.netty.eventLoopThreads=2
++-Dlogback.configurationFile=src/test/resources/logback-test.xml
++-DlogLevel=warn
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/netty/jenesis.properties /home/user/work/runs/netty-jenesis-delay30-2/project/jenesis.properties
+--- /home/user/work/base/netty/jenesis.properties	1970-01-01 00:00:00.000000000 +0000
++++ /home/user/work/runs/netty-jenesis-delay30-2/project/jenesis.properties	2026-11-29 18:16:41.274466156 +0000
+@@ -0,0 +1,4 @@
++jenesis.process.directory=common
++jenesis.test.jars=false
++jenesis.test.filter=.*\\.[^.]*Test[^.]*,.*\\.[^.]*Benchmark[^.]*
++jenesis.test.exclude=.*\\.Abstract[^.]*,.*TestUtil.*
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/netty/transport/src/main/java/io/netty/channel/SingleThreadIoEventLoop.java /home/user/work/runs/netty-jenesis-delay30-2/project/transport/src/main/java/io/netty/channel/SingleThreadIoEventLoop.java
+--- /home/user/work/base/netty/transport/src/main/java/io/netty/channel/SingleThreadIoEventLoop.java	2026-11-29 18:54:49.423343532 +0000
++++ /home/user/work/runs/netty-jenesis-delay30-2/project/transport/src/main/java/io/netty/channel/SingleThreadIoEventLoop.java	2026-11-30 02:56:49.035466426 +0000
+@@ -51,7 +51,10 @@
+         @Override
+         public boolean canBlock() {
+             assert inEventLoop();
+-            return !hasTasks() && !hasScheduledTasks();
++            // If a suspension was requested and the loop can suspend now we must not block: an IoHandler might only
++            // react to wakeup() while it is actually blocked, so a wakeup() issued by trySuspend() just before the
++            // handler started blocking could otherwise be missed, leaving the suspended loop's thread alive.
++            return !hasTasks() && !hasScheduledTasks() && !canSuspend();
+         }
+ 
+         @Override
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/netty/transport/src/test/java/io/netty/channel/SingleThreadIoEventLoopTest.java /home/user/work/runs/netty-jenesis-delay30-2/project/transport/src/test/java/io/netty/channel/SingleThreadIoEventLoopTest.java
+--- /home/user/work/base/netty/transport/src/test/java/io/netty/channel/SingleThreadIoEventLoopTest.java	2026-11-29 18:54:49.423343532 +0000
++++ /home/user/work/runs/netty-jenesis-delay30-2/project/transport/src/test/java/io/netty/channel/SingleThreadIoEventLoopTest.java	2026-11-30 02:56:03.711254340 +0000
+@@ -183,6 +183,97 @@
+         }
+     }
+ 
++    @Test
++    void testSuspendRequestedJustBeforeBlockingStopsThread() throws Exception {
++        final CountDownLatch aboutToBlock = new CountDownLatch(1);
++        final CountDownLatch suspendRequested = new CountDownLatch(1);
++        final AtomicBoolean firstBlock = new AtomicBoolean(true);
++        TestThreadFactory threadFactory = new TestThreadFactory();
++        // An IoHandler that, like the epoll one, only reacts to wakeup() while it is actually blocked.
++        IoHandlerFactory factory = new IoHandlerFactory() {
++            @Override
++            public boolean isChangingThreadSupported() {
++                return true;
++            }
++
++            @Override
++            public IoHandler newHandler(ThreadAwareExecutor ioExecutor) {
++                return new IoHandler() {
++                    private final Semaphore semaphore = new Semaphore(0);
++                    private final AtomicBoolean blocked = new AtomicBoolean();
++
++                    @Override
++                    public int run(IoHandlerContext context) {
++                        if (!context.canBlock()) {
++                            return 0;
++                        }
++                        if (firstBlock.compareAndSet(true, false)) {
++                            aboutToBlock.countDown();
++                            try {
++                                suspendRequested.await();
++                            } catch (InterruptedException e) {
++                                Thread.currentThread().interrupt();
++                            }
++                        }
++                        blocked.set(true);
++                        try {
++                            if (context.canBlock()) {
++                                semaphore.acquire();
++                            }
++                        } catch (InterruptedException e) {
++                            Thread.currentThread().interrupt();
++                        } finally {
++                            blocked.set(false);
++                        }
++                        return 0;
++                    }
++
++                    @Override
++                    public void wakeup() {
++                        if (blocked.getAndSet(false)) {
++                            semaphore.release();
++                        }
++                    }
++
++                    @Override
++                    public void prepareToDestroy() {
++                    }
++
++                    @Override
++                    public void destroy() {
++                    }
++
++                    @Override
++                    public IoRegistration register(IoHandle handle) {
++                        throw new UnsupportedOperationException();
++                    }
++
++                    @Override
++                    public boolean isCompatible(Class<? extends IoHandle> handleType) {
++                        return false;
++                    }
++                };
++            }
++        };
++        IoEventLoop loop = new SingleThreadIoEventLoop(null, threadFactory, factory);
++        try {
++            loop.execute(() -> { });
++            Thread thread = threadFactory.threads.take();
++            assertTrue(aboutToBlock.await(10, TimeUnit.SECONDS));
++            // The loop is not blocked yet, so the wakeup issued by trySuspend() is dropped by the IoHandler.
++            assertTrue(loop.trySuspend());
++            assertTrue(loop.isSuspended());
++            suspendRequested.countDown();
++
++            thread.join(TimeUnit.SECONDS.toMillis(10));
++            assertFalse(thread.isAlive(), "thread of the suspended loop is still alive");
++            assertTrue(loop.isSuspended());
++        } finally {
++            suspendRequested.countDown();
++            loop.shutdownGracefully(0, 0, TimeUnit.SECONDS);
++        }
++    }
++
+     @Disabled("This test is flaky and will often stall the build")
+     @Test
+     void testSuspendingWhileRegistrationActive() throws Exception {

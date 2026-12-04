@@ -1,0 +1,3 @@
+cargo	1796044316.963	20.267	0	1760	build --release
+cargo	1796044349.120	3.706	0	820	test --release
+cargo	1796044352.863	4.949	0	230	build --release

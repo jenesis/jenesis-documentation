@@ -1,0 +1,8 @@
+maven	1796133805.832	18.635	1	2277	-o -q test
+maven	1796133836.172	17.631	1	2280	-o -q test
+maven	1796133857.622	1.760	1	1194	-o -q test -Dtest=ReportPerformanceTest
+maven	1796133880.726	17.013	1	2280	-o -q test
+maven	1796133916.306	35.083	1	2280	-o -q test
+maven	1796133945.482	5.914	1	6449	-o -q test
+maven	1796133976.897	16.914	1	2280	-o -q test
+maven	1796134024.556	8.523	0	497	-o -q test

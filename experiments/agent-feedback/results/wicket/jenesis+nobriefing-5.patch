@@ -1,0 +1,577 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/build.jenesis/process-test.properties /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-jenesis-nobriefing-5/project/build.jenesis/process-test.properties
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/build.jenesis/process-test.properties	1970-01-01 00:00:00.000000000 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-jenesis-nobriefing-5/project/build.jenesis/process-test.properties	2026-11-26 08:12:07.449325373 +0000
+@@ -0,0 +1,2 @@
++--add-opens=java.base/jdk.internal.loader=ALL-UNNAMED\njava.base/java.lang=ALL-UNNAMED\njava.base/java.lang.reflect=ALL-UNNAMED\njava.base/java.io=ALL-UNNAMED
++--add-modules=ALL-SYSTEM
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/jenesis.properties /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-jenesis-nobriefing-5/project/jenesis.properties
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/jenesis.properties	1970-01-01 00:00:00.000000000 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-jenesis-nobriefing-5/project/jenesis.properties	2026-11-26 08:23:46.262526358 +0000
+@@ -0,0 +1,5 @@
++# What the root pom configures on maven-surefire-plugin and Jenesis does not read from a plugin block:
++# <includes><include>**/*Test.java</include></includes>, so a class whose name does not end in Test is no test.
++jenesis.test.exclude=.*(?<!Test)
++# Surefire runs the tests against target/classes and target/test-classes; tests here open their resources as files.
++jenesis.test.jars=false
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/wicket-core/src/main/java/org/apache/wicket/markup/html/image/Image.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-jenesis-nobriefing-5/project/wicket-core/src/main/java/org/apache/wicket/markup/html/image/Image.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/wicket-core/src/main/java/org/apache/wicket/markup/html/image/Image.java	2026-11-26 12:41:22.627694505 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-jenesis-nobriefing-5/project/wicket-core/src/main/java/org/apache/wicket/markup/html/image/Image.java	2026-11-29 07:35:31.318241932 +0000
+@@ -182,11 +182,11 @@
+ 	@Override
+ 	public void onRequest()
+ 	{
+-		localizedImageResource.onResourceRequested(null);
+-		for (LocalizedImageResource localizedImageResource : localizedImageResources)
+-		{
+-			localizedImageResource.onResourceRequested(null);
+-		}
++		List<LocalizedImageResource> resources = new ArrayList<>();
++		resources.add(localizedImageResource);
++		resources.addAll(localizedImageResources);
++		LocalizedImageResource.onResourcesRequested(new PageParameters(),
++			resources.toArray(new LocalizedImageResource[0]));
+ 	}
+ 
+ 	/**
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/wicket-core/src/main/java/org/apache/wicket/markup/html/image/resource/LocalizedImageResource.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-jenesis-nobriefing-5/project/wicket-core/src/main/java/org/apache/wicket/markup/html/image/resource/LocalizedImageResource.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/wicket-core/src/main/java/org/apache/wicket/markup/html/image/resource/LocalizedImageResource.java	2026-11-26 12:41:23.148839089 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-jenesis-nobriefing-5/project/wicket-core/src/main/java/org/apache/wicket/markup/html/image/resource/LocalizedImageResource.java	2026-11-29 07:35:31.318015783 +0000
+@@ -26,6 +26,7 @@
+ import org.apache.wicket.markup.ComponentTag;
+ import org.apache.wicket.markup.html.border.Border;
+ import org.apache.wicket.request.cycle.RequestCycle;
++import org.apache.wicket.request.handler.resource.ResourceRequestHandler;
+ import org.apache.wicket.request.mapper.parameter.PageParameters;
+ import org.apache.wicket.request.resource.IResource;
+ import org.apache.wicket.request.resource.IResource.Attributes;
+@@ -193,11 +194,48 @@
+ 	 */
+ 	public final void onResourceRequested(PageParameters parameters)
+ 	{
+-		bind();
++		onResourcesRequested(parameters, this);
++	}
++
++	/**
++	 * Serves the resources of the given localized image resources, after every one of them has
++	 * been authorized. If the authorization strategy refuses any of them, the application's
++	 * {@link org.apache.wicket.authorization.IUnauthorizedResourceRequestListener} is notified and
++	 * none of them responds.
++	 *
++	 * @param parameters
++	 *            resource parameters, {@code null} is treated as empty parameters
++	 * @param localizedImageResources
++	 *            the localized image resources to serve
++	 */
++	public static void onResourcesRequested(PageParameters parameters,
++		LocalizedImageResource... localizedImageResources)
++	{
++		if (parameters == null)
++		{
++			parameters = new PageParameters();
++		}
++
++		for (LocalizedImageResource localizedImageResource : localizedImageResources)
++		{
++			localizedImageResource.bind();
++			if (localizedImageResource.resource != null &&
++				ResourceRequestHandler.authorize(localizedImageResource.resource, parameters) == false)
++			{
++				return;
++			}
++		}
++
+ 		RequestCycle requestCycle = RequestCycle.get();
+-		Attributes attributes = new Attributes(requestCycle.getRequest(),
+-			requestCycle.getResponse(), parameters);
+-		resource.respond(attributes);
++		for (LocalizedImageResource localizedImageResource : localizedImageResources)
++		{
++			if (localizedImageResource.resource != null)
++			{
++				Attributes attributes = new Attributes(requestCycle.getRequest(),
++					requestCycle.getResponse(), parameters);
++				localizedImageResource.resource.respond(attributes);
++			}
++		}
+ 	}
+ 
+ 	/**
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/wicket-core/src/main/java/org/apache/wicket/markup/html/link/ResourceLink.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-jenesis-nobriefing-5/project/wicket-core/src/main/java/org/apache/wicket/markup/html/link/ResourceLink.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/wicket-core/src/main/java/org/apache/wicket/markup/html/link/ResourceLink.java	2026-11-26 12:41:23.148839089 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-jenesis-nobriefing-5/project/wicket-core/src/main/java/org/apache/wicket/markup/html/link/ResourceLink.java	2026-11-29 07:35:31.317220017 +0000
+@@ -19,6 +19,7 @@
+ import org.apache.wicket.IRequestListener;
+ import org.apache.wicket.request.cycle.RequestCycle;
+ import org.apache.wicket.request.handler.resource.ResourceReferenceRequestHandler;
++import org.apache.wicket.request.handler.resource.ResourceRequestHandler;
+ import org.apache.wicket.request.mapper.parameter.PageParameters;
+ import org.apache.wicket.request.resource.IResource;
+ import org.apache.wicket.request.resource.IResource.Attributes;
+@@ -149,8 +150,15 @@
+ 	@Override
+ 	public final void onRequest()
+ 	{
++		PageParameters parameters = new PageParameters();
++		if (ResourceRequestHandler.authorize(resource, parameters) == false)
++		{
++			// refused: neither the resource nor onClick() may run
++			return;
++		}
++
+ 		Attributes a = new Attributes(RequestCycle.get().getRequest(), RequestCycle.get()
+-			.getResponse(), null);
++			.getResponse(), parameters);
+ 		resource.respond(a);
+ 		
+ 		super.onRequest();
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/wicket-core/src/main/java/org/apache/wicket/request/handler/resource/ResourceRequestHandler.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-jenesis-nobriefing-5/project/wicket-core/src/main/java/org/apache/wicket/request/handler/resource/ResourceRequestHandler.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/wicket-core/src/main/java/org/apache/wicket/request/handler/resource/ResourceRequestHandler.java	2026-11-26 12:41:22.678194931 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-jenesis-nobriefing-5/project/wicket-core/src/main/java/org/apache/wicket/request/handler/resource/ResourceRequestHandler.java	2026-11-29 07:35:31.316731861 +0000
+@@ -55,6 +55,33 @@
+ 
+ 	private void authorize()
+ 	{
++		authorize(resource, parameters);
++	}
++
++	/**
++	 * Asks the authorization strategy whether the given resource may be served and, if it may
++	 * not, notifies the application's
++	 * {@link org.apache.wicket.authorization.IUnauthorizedResourceRequestListener}.
++	 * <p>
++	 * Components and behaviors that serve a resource from their own listener URL must call this
++	 * before letting the resource respond, so it is authorized exactly like a resource requested
++	 * by a resource URL.
++	 *
++	 * @param resource
++	 *            the resource that is about to be served
++	 * @param parameters
++	 *            the resource parameters, {@code null} is treated as empty parameters
++	 * @return {@code true} if the resource may be served, {@code false} if it was refused (the
++	 *         listener has been notified then and the resource must not respond)
++	 */
++	public static boolean authorize(IResource resource, PageParameters parameters)
++	{
++		Args.notNull(resource, "resource");
++		if (parameters == null)
++		{
++			parameters = new PageParameters();
++		}
++
+ 		IAuthorizationStrategy authorizationStrategy = null;
+ 		if (Session.exists())
+ 		{
+@@ -75,7 +102,9 @@
+ 			{
+ 				new DefaultUnauthorizedResourceRequestListener().onUnauthorizedRequest(resource, parameters);
+ 			}
++			return false;
+ 		}
++		return true;
+ 	}
+ 
+ 	/**
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/wicket-core-tests/src/test/java/org/apache/wicket/core/request/handler/resource/ResourceAuthorizationTest.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-jenesis-nobriefing-5/project/wicket-core-tests/src/test/java/org/apache/wicket/core/request/handler/resource/ResourceAuthorizationTest.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/wicket-core-tests/src/test/java/org/apache/wicket/core/request/handler/resource/ResourceAuthorizationTest.java	2026-11-26 12:41:22.268040654 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-jenesis-nobriefing-5/project/wicket-core-tests/src/test/java/org/apache/wicket/core/request/handler/resource/ResourceAuthorizationTest.java	2026-11-29 07:36:06.580060233 +0000
+@@ -17,11 +17,30 @@
+ package org.apache.wicket.core.request.handler.resource;
+ 
+ import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertNotNull;
++import static org.junit.jupiter.api.Assertions.assertSame;
+ import static org.junit.jupiter.api.Assertions.assertThrows;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++import java.util.ArrayList;
++import java.util.HashSet;
++import java.util.List;
++import java.util.Set;
+ 
+ import jakarta.servlet.http.HttpServletResponse;
+ 
++import org.apache.wicket.MarkupContainer;
+ import org.apache.wicket.authorization.IAuthorizationStrategy;
++import org.apache.wicket.markup.IMarkupResourceStreamProvider;
++import org.apache.wicket.markup.html.WebPage;
++import org.apache.wicket.markup.html.form.Form;
++import org.apache.wicket.markup.html.form.ImageButton;
++import org.apache.wicket.markup.html.image.Image;
++import org.apache.wicket.markup.html.link.ResourceLink;
++import org.apache.wicket.request.resource.ByteArrayResource;
++import org.apache.wicket.util.resource.IResourceStream;
++import org.apache.wicket.util.resource.StringResourceStream;
+ import org.apache.wicket.request.mapper.parameter.PageParameters;
+ import org.apache.wicket.request.resource.AbstractResource;
+ import org.apache.wicket.request.resource.IResource;
+@@ -91,4 +110,188 @@
+ 
+ 		assertEquals("Not authorized to request: " + resource, e.getMessage());
+ 	}
++
++	/** Records every question and refuses the resources in {@link #refused} */
++	private static class RecordingAuthorizationStrategy extends IAuthorizationStrategy.AllowAllAuthorizationStrategy
++	{
++		private final Set<IResource> refused = new HashSet<>();
++		private final List<IResource> asked = new ArrayList<>();
++
++		@Override
++		public boolean isResourceAuthorized(IResource resource, PageParameters pageParameters)
++		{
++			assertNotNull(pageParameters);
++			asked.add(resource);
++			return refused.contains(resource) == false;
++		}
++	}
++
++	/** A resource that remembers whether it responded */
++	private static class SecretResource extends ByteArrayResource
++	{
++		private boolean responded;
++
++		SecretResource()
++		{
++			super("text/plain", "secret".getBytes());
++		}
++
++		@Override
++		public void respond(Attributes attributes)
++		{
++			responded = true;
++			super.respond(attributes);
++		}
++
++		@Override
++		public String toString()
++		{
++			return "SecretResource";
++		}
++	}
++
++	/** Page with components serving resources from their listener URLs */
++	public static class ResourcesPage extends WebPage implements IMarkupResourceStreamProvider
++	{
++		final SecretResource linked = new SecretResource();
++		final SecretResource src = new SecretResource();
++		final SecretResource srcset = new SecretResource();
++		final SecretResource button = new SecretResource();
++		boolean clicked;
++
++		/** Construct. */
++		public ResourcesPage()
++		{
++			add(new ResourceLink<Void>("link", linked)
++			{
++				@Override
++				public void onClick()
++				{
++					clicked = true;
++				}
++			});
++			add(new Image("image", src, srcset));
++			Form<Void> form = new Form<>("form");
++			add(form);
++			form.add(new ImageButton("button", button));
++		}
++
++		@Override
++		public IResourceStream getMarkupResourceStream(MarkupContainer container,
++			Class<?> containerClass)
++		{
++			return new StringResourceStream("<html><body><a wicket:id='link'>link</a>" +
++				"<img wicket:id='image'/><form wicket:id='form'>" +
++				"<input type='image' wicket:id='button'/></form></body></html>");
++		}
++	}
++
++	private RecordingAuthorizationStrategy install()
++	{
++		RecordingAuthorizationStrategy strategy = new RecordingAuthorizationStrategy();
++		tester.getApplication().getSecuritySettings().setAuthorizationStrategy(strategy);
++		return strategy;
++	}
++
++	private void assertForbidden(IResource resource)
++	{
++		assertEquals(HttpServletResponse.SC_FORBIDDEN, tester.getLastResponse().getStatus());
++		assertEquals("The request to resource '" + resource + "' with parameters '' cannot be authorized.",
++			tester.getLastResponse().getErrorMessage());
++		assertFalse(tester.getLastResponseAsString().contains("secret"));
++	}
++
++	@Test
++	void resourceLinkWithResourceIsAuthorized()
++	{
++		RecordingAuthorizationStrategy strategy = install();
++		ResourcesPage page = tester.startPage(ResourcesPage.class);
++		strategy.refused.add(page.linked);
++		strategy.asked.clear();
++
++		tester.clickLink("link", false);
++
++		assertEquals(List.of(page.linked), strategy.asked);
++		assertForbidden(page.linked);
++		assertFalse(page.linked.responded);
++		assertFalse(page.clicked);
++	}
++
++	@Test
++	void resourceLinkWithAllowedResourceServes()
++	{
++		RecordingAuthorizationStrategy strategy = install();
++		ResourcesPage page = tester.startPage(ResourcesPage.class);
++		strategy.asked.clear();
++
++		tester.clickLink("link", false);
++
++		assertEquals(List.of(page.linked), strategy.asked);
++		assertEquals(HttpServletResponse.SC_OK, tester.getLastResponse().getStatus());
++		assertEquals("secret", tester.getLastResponseAsString());
++		assertTrue(page.clicked);
++	}
++
++	@Test
++	void imageWithRefusedSrcsetIsAuthorized()
++	{
++		RecordingAuthorizationStrategy strategy = install();
++		ResourcesPage page = tester.startPage(ResourcesPage.class);
++		strategy.refused.add(page.srcset);
++		strategy.asked.clear();
++
++		tester.executeListener(page.get("image"));
++
++		assertEquals(List.of(page.src, page.srcset), strategy.asked);
++		assertForbidden(page.srcset);
++		assertFalse(page.src.responded);
++		assertFalse(page.srcset.responded);
++	}
++
++	@Test
++	void imageWithRefusedSrcIsAuthorized()
++	{
++		RecordingAuthorizationStrategy strategy = install();
++		ResourcesPage page = tester.startPage(ResourcesPage.class);
++		strategy.refused.add(page.src);
++
++		tester.executeListener(page.get("image"));
++
++		assertForbidden(page.src);
++		assertFalse(page.src.responded);
++		assertFalse(page.srcset.responded);
++	}
++
++	@Test
++	void imageButtonIsAuthorized()
++	{
++		RecordingAuthorizationStrategy strategy = install();
++		ResourcesPage page = tester.startPage(ResourcesPage.class);
++		strategy.refused.add(page.button);
++		strategy.asked.clear();
++
++		tester.executeListener(page.get("form:button"));
++
++		assertEquals(List.of(page.button), strategy.asked);
++		assertForbidden(page.button);
++		assertFalse(page.button.responded);
++	}
++
++	@Test
++	void refusalGoesToInstalledListener()
++	{
++		RecordingAuthorizationStrategy strategy = install();
++		List<IResource> notified = new ArrayList<>();
++		tester.getApplication().getSecuritySettings().setUnauthorizedResourceRequestListener(
++			(resource, parameters) -> notified.add(resource));
++		ResourcesPage page = tester.startPage(ResourcesPage.class);
++		strategy.refused.add(page.linked);
++
++		tester.clickLink("link", false);
++
++		assertEquals(1, notified.size());
++		assertSame(page.linked, notified.get(0));
++		assertFalse(page.linked.responded);
++		assertFalse(page.clicked);
++	}
+ }
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/wicket-extensions/src/main/java/org/apache/wicket/extensions/ajax/AjaxDownloadBehavior.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-jenesis-nobriefing-5/project/wicket-extensions/src/main/java/org/apache/wicket/extensions/ajax/AjaxDownloadBehavior.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/wicket-extensions/src/main/java/org/apache/wicket/extensions/ajax/AjaxDownloadBehavior.java	2026-11-26 12:41:23.180839091 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-jenesis-nobriefing-5/project/wicket-extensions/src/main/java/org/apache/wicket/extensions/ajax/AjaxDownloadBehavior.java	2026-11-29 07:35:31.317588962 +0000
+@@ -31,6 +31,7 @@
+ import org.apache.wicket.request.Response;
+ import org.apache.wicket.request.cycle.RequestCycle;
+ import org.apache.wicket.request.handler.resource.ResourceReferenceRequestHandler;
++import org.apache.wicket.request.handler.resource.ResourceRequestHandler;
+ import org.apache.wicket.request.http.WebResponse;
+ import org.apache.wicket.request.mapper.parameter.PageParameters;
+ import org.apache.wicket.request.resource.ContentDisposition;
+@@ -374,11 +375,17 @@
+ 		@Override
+ 		public void onRequest()
+ 		{
++			final PageParameters parameters = new PageParameters();
++			if (ResourceRequestHandler.authorize(resource, parameters) == false)
++			{
++				return;
++			}
++
+ 			final RequestCycle requestCycle = RequestCycle.get();
+ 			final Response response = requestCycle.getResponse();
+ 			((WebResponse) response).addCookie(cookie(getName(), sameSite));
+ 
+-			Attributes a = new Attributes(requestCycle.getRequest(), response, null);
++			Attributes a = new Attributes(requestCycle.getRequest(), response, parameters);
+ 
+ 			resource.respond(a);
+ 		}
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/wicket-extensions/src/test/java/org/apache/wicket/extensions/ajax/download/AjaxDownloadBehaviorAuthorizationTest.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-jenesis-nobriefing-5/project/wicket-extensions/src/test/java/org/apache/wicket/extensions/ajax/download/AjaxDownloadBehaviorAuthorizationTest.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/wicket-extensions/src/test/java/org/apache/wicket/extensions/ajax/download/AjaxDownloadBehaviorAuthorizationTest.java	1970-01-01 00:00:00.000000000 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-jenesis-nobriefing-5/project/wicket-extensions/src/test/java/org/apache/wicket/extensions/ajax/download/AjaxDownloadBehaviorAuthorizationTest.java	2026-11-29 07:37:06.901872143 +0000
+@@ -0,0 +1,146 @@
++/*
++ * Licensed to the Apache Software Foundation (ASF) under one or more
++ * contributor license agreements.  See the NOTICE file distributed with
++ * this work for additional information regarding copyright ownership.
++ * The ASF licenses this file to You under the Apache License, Version 2.0
++ * (the "License"); you may not use this file except in compliance with
++ * the License.  You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++package org.apache.wicket.extensions.ajax.download;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertNotNull;
++
++import java.util.ArrayList;
++import java.util.List;
++
++import jakarta.servlet.http.HttpServletResponse;
++
++import org.apache.wicket.IRequestListener;
++import org.apache.wicket.MarkupContainer;
++import org.apache.wicket.authorization.IAuthorizationStrategy;
++import org.apache.wicket.behavior.Behavior;
++import org.apache.wicket.core.request.handler.ListenerRequestHandler;
++import org.apache.wicket.core.request.handler.PageAndComponentProvider;
++import org.apache.wicket.extensions.ajax.AjaxDownloadBehavior;
++import org.apache.wicket.markup.IMarkupResourceStreamProvider;
++import org.apache.wicket.markup.html.WebMarkupContainer;
++import org.apache.wicket.markup.html.WebPage;
++import org.apache.wicket.request.mapper.parameter.PageParameters;
++import org.apache.wicket.request.resource.ByteArrayResource;
++import org.apache.wicket.request.resource.IResource;
++import org.apache.wicket.util.resource.IResourceStream;
++import org.apache.wicket.util.resource.StringResourceStream;
++import org.apache.wicket.util.tester.WicketTestCase;
++import org.junit.jupiter.api.Test;
++
++/**
++ * A resource downloaded by an {@link AjaxDownloadBehavior} constructed with an {@link IResource}
++ * is authorized like one requested by a resource URL.
++ */
++class AjaxDownloadBehaviorAuthorizationTest extends WicketTestCase
++{
++	private static class SecretResource extends ByteArrayResource
++	{
++		boolean responded;
++
++		SecretResource()
++		{
++			super("text/plain", "secret".getBytes());
++		}
++
++		@Override
++		public void respond(Attributes attributes)
++		{
++			responded = true;
++			super.respond(attributes);
++		}
++
++		@Override
++		public String toString()
++		{
++			return "SecretResource";
++		}
++	}
++
++	/** Page with an AjaxDownloadBehavior */
++	public static class DownloadPage extends WebPage implements IMarkupResourceStreamProvider
++	{
++		final SecretResource resource = new SecretResource();
++
++		/** Construct. */
++		public DownloadPage()
++		{
++			add(new WebMarkupContainer("download").add(new AjaxDownloadBehavior(resource)));
++		}
++
++		@Override
++		public IResourceStream getMarkupResourceStream(MarkupContainer container,
++			Class<?> containerClass)
++		{
++			return new StringResourceStream("<html><body><div wicket:id='download'></div></body></html>");
++		}
++	}
++
++	private void download(DownloadPage page)
++	{
++		WebMarkupContainer component = (WebMarkupContainer)page.get("download");
++		Behavior listener = null;
++		for (Behavior behavior : component.getBehaviors())
++		{
++			if (behavior instanceof IRequestListener && !(behavior instanceof AjaxDownloadBehavior))
++			{
++				listener = behavior;
++			}
++		}
++		assertNotNull(listener);
++		tester.processRequest(new ListenerRequestHandler(
++			new PageAndComponentProvider(page, component), component.getBehaviorId(listener)));
++	}
++
++	@Test
++	void refusedResourceIsNotServed()
++	{
++		List<IResource> asked = new ArrayList<>();
++		tester.getApplication().getSecuritySettings().setAuthorizationStrategy(
++			new IAuthorizationStrategy.AllowAllAuthorizationStrategy()
++			{
++				@Override
++				public boolean isResourceAuthorized(IResource resource, PageParameters parameters)
++				{
++					assertNotNull(parameters);
++					asked.add(resource);
++					return false;
++				}
++			});
++		DownloadPage page = tester.startPage(DownloadPage.class);
++
++		download(page);
++
++		assertEquals(List.of(page.resource), asked);
++		assertEquals(HttpServletResponse.SC_FORBIDDEN, tester.getLastResponse().getStatus());
++		assertEquals("The request to resource 'SecretResource' with parameters '' cannot be authorized.",
++			tester.getLastResponse().getErrorMessage());
++		assertFalse(page.resource.responded);
++	}
++
++	@Test
++	void allowedResourceIsServed()
++	{
++		DownloadPage page = tester.startPage(DownloadPage.class);
++
++		download(page);
++
++		assertEquals(HttpServletResponse.SC_OK, tester.getLastResponse().getStatus());
++		assertEquals("secret", tester.getLastResponseAsString());
++	}
++}

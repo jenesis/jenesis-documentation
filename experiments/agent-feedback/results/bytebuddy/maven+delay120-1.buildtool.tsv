@@ -1,0 +1,4 @@
+maven	1795978501.648	122.511	1	1264	-o -q -pl byte-buddy-dep test -Dtest=AdviceTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795978627.696	138.165	0	545	-o -q -pl byte-buddy-dep -am test -Dtest=AdviceTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795978774.317	139.401	1	5692	-o -q -pl byte-buddy-dep -am test -Dtest=AdviceTest#testDroppingOf* -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795978919.624	160.975	0	213563	-o test

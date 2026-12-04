@@ -1,0 +1,113 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/netty/transport/src/main/java/io/netty/channel/SingleThreadIoEventLoop.java /home/user/work/runs/netty-maven-delay120-2/project/transport/src/main/java/io/netty/channel/SingleThreadIoEventLoop.java
+--- /home/user/work/base/netty/transport/src/main/java/io/netty/channel/SingleThreadIoEventLoop.java	2026-11-29 18:54:49.423343532 +0000
++++ /home/user/work/runs/netty-maven-delay120-2/project/transport/src/main/java/io/netty/channel/SingleThreadIoEventLoop.java	2026-11-30 04:13:37.559536735 +0000
+@@ -51,7 +51,10 @@
+         @Override
+         public boolean canBlock() {
+             assert inEventLoop();
+-            return !hasTasks() && !hasScheduledTasks();
++            // We must not block if a suspension was requested and could be completed now. trySuspend() only calls
++            // IoHandler.wakeup(), which some IoHandlers (like epoll) ignore if they are not blocked yet. By checking
++            // the state here (after the IoHandler marked itself as about to block) the request can not be lost.
++            return !hasTasks() && !hasScheduledTasks() && !canSuspend();
+         }
+ 
+         @Override
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/netty/transport/src/test/java/io/netty/channel/SingleThreadIoEventLoopTest.java /home/user/work/runs/netty-maven-delay120-2/project/transport/src/test/java/io/netty/channel/SingleThreadIoEventLoopTest.java
+--- /home/user/work/base/netty/transport/src/test/java/io/netty/channel/SingleThreadIoEventLoopTest.java	2026-11-29 18:54:49.423343532 +0000
++++ /home/user/work/runs/netty-maven-delay120-2/project/transport/src/test/java/io/netty/channel/SingleThreadIoEventLoopTest.java	2026-11-30 04:09:03.443230329 +0000
+@@ -213,6 +213,94 @@
+         loop.shutdownGracefully();
+     }
+ 
++    @Test
++    void testSuspendWhileAboutToBlockTerminatesThread() throws Exception {
++        TestThreadFactory threadFactory = new TestThreadFactory();
++        CountDownLatch aboutToBlock = new CountDownLatch(1);
++        CountDownLatch proceed = new CountDownLatch(1);
++        SingleThreadIoEventLoop loop = new SingleThreadIoEventLoop(null, threadFactory, new IoHandlerFactory() {
++            @Override
++            public IoHandler newHandler(ThreadAwareExecutor eventLoop) {
++                return new WakeupOnlyWhenBlockedIoHandler(eventLoop, aboutToBlock, proceed);
++            }
++
++            @Override
++            public boolean isChangingThreadSupported() {
++                return true;
++            }
++        });
++        try {
++            CountDownLatch taskRun = new CountDownLatch(1);
++            loop.execute(taskRun::countDown);
++            assertTrue(taskRun.await(10, TimeUnit.SECONDS));
++            Thread loopThread = threadFactory.threads.take();
++
++            // The IoHandler is now about to block but has not done so yet, so the wakeup() is ignored.
++            assertTrue(aboutToBlock.await(10, TimeUnit.SECONDS));
++            assertTrue(loop.trySuspend());
++            assertTrue(loop.isSuspended());
++            proceed.countDown();
++
++            loopThread.join(TimeUnit.SECONDS.toMillis(10));
++            assertFalse(loopThread.isAlive());
++            assertTrue(loop.isSuspended());
++        } finally {
++            proceed.countDown();
++            loop.shutdownGracefully(0, 0, TimeUnit.SECONDS).sync();
++        }
++    }
++
++    /**
++     * Mimics the epoll IoHandler: wakeup() only has an effect while the handler is (about to be) blocked.
++     */
++    private static final class WakeupOnlyWhenBlockedIoHandler extends TestIoHandler {
++        private final AtomicBoolean blocked = new AtomicBoolean();
++        private final Semaphore wakeups = new Semaphore(0);
++        private final CountDownLatch aboutToBlock;
++        private final CountDownLatch proceed;
++
++        WakeupOnlyWhenBlockedIoHandler(ThreadAwareExecutor executor,
++                                       CountDownLatch aboutToBlock, CountDownLatch proceed) {
++            super(executor);
++            this.aboutToBlock = aboutToBlock;
++            this.proceed = proceed;
++        }
++
++        @Override
++        public void wakeup() {
++            if (blocked.getAndSet(false)) {
++                wakeups.release();
++            }
++        }
++
++        @Override
++        public int run(IoHandlerContext context) {
++            if (!context.canBlock()) {
++                return 0;
++            }
++            if (aboutToBlock.getCount() > 0) {
++                aboutToBlock.countDown();
++                try {
++                    proceed.await();
++                } catch (InterruptedException e) {
++                    Thread.currentThread().interrupt();
++                    return 0;
++                }
++            }
++            blocked.set(true);
++            try {
++                if (context.canBlock()) {
++                    wakeups.acquire();
++                }
++            } catch (InterruptedException e) {
++                Thread.currentThread().interrupt();
++            } finally {
++                blocked.set(false);
++            }
++            return 0;
++        }
++    }
++
+     private static class TestIoHandler implements IoHandler {
+         private final Semaphore semaphore = new Semaphore(0);
+         private final ThreadAwareExecutor executor;

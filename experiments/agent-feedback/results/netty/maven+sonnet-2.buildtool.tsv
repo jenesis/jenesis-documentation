@@ -1,0 +1,6 @@
+maven	1795876973.420	1.684	1	2548	-o -q -pl transport -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false test
+maven	1795876978.977	31.538	1	2747	-o -q -pl transport -am -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false test
+maven	1795877034.874	9.807	0	428	-o -q -pl transport -am -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false test
+maven	1795877047.795	11.094	0	428	-o -q -pl transport -am -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false test
+maven	1795877058.927	90.675	0	291122	-o -pl transport -am test -Dsurefire.failIfNoSpecifiedTests=false -Dtest=io.netty.channel.**.*Test,io.netty.bootstrap.*Test
+maven	1795877153.262	234.985	0	417532	-o -pl transport -am test

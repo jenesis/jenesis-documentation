@@ -1,0 +1,4 @@
+maven	1795870217.110	1.718	1	2548	-o -q test -pl transport -Dtest=SingleThreadIoEventLoopTest -Dcheckstyle.skip
+maven	1795870220.652	27.352	0	428	-o -q test -pl transport -am -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false -DfailIfNoTests=false
+maven	1795870250.479	15.728	1	2744	-o -q test -pl transport -am -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795870268.338	255.579	0	469438	-o test -pl transport,testsuite-common -am

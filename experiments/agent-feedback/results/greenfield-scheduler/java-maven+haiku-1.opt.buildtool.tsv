@@ -1,0 +1,10 @@
+maven	1795994034.829	0.235	0	365	-v
+maven	1795994048.773	3.503	0	428	-B -q package -DskipTests
+maven	1795994061.384	3.423	0	428	-B -q package -DskipTests
+maven	1795994415.228	3.731	0	428	-B -q test
+maven	1795994418.990	2.295	0	428	-B -q package -DskipTests
+maven	1795995180.973	3.719	0	428	-B -q test
+maven	1795995184.724	2.326	0	428	-B -q package -DskipTests
+maven	1795995687.999	3.503	0	428	-B -q package -DskipTests
+maven	1795995691.530	1.915	0	428	-B -q dependency:copy-dependencies -DoutputDirectory=target/lib -DincludeScope=runtime
+maven	1795995759.258	3.487	0	428	-B -q package -DskipTests

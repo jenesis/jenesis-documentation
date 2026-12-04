@@ -1,0 +1,3 @@
+maven	1795889972.431	22.265	0	669	-o -q -pl wicket-core-tests -am test -Dtest=ComponentResourceAuthorizationTest,ResourceAuthorizationTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795890044.850	9.238	0	669	-o -q -pl wicket-extensions -am test -Dtest=AjaxDownloadBehaviorAuthorizationTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795890058.999	168.033	0	270392	-o -pl wicket-core,wicket-extensions -am -amd test
