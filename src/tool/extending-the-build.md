@@ -926,7 +926,7 @@ resolves both.
 
 ```java
 //JAVA 25+
-//DEPS build.jenesis:build.jenesis:0.18.2
+//DEPS build.jenesis:build.jenesis:0.19.0
 
 package build;
 
