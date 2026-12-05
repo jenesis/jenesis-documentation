@@ -467,6 +467,7 @@ the build.
 | `arguments=<words>` | the arguments of the training run, separated by whitespace; may be empty |
 | `main=<class>` | a main class of the module to run in place of its `@jenesis.main` |
 | `timeout=<duration>` | an ISO-8601 duration such as `PT30S`, after which a run that has not returned is ended and its cache kept |
+| `code=false` | keeps compiled code out of the cache, so that it holds a JVM to no processor features; see below |
 
 An application image uses the cache without further configuration. `jpackage` places it in the image as
 `lib/app/<module>.aot` on Linux, and the launcher is handed `-XX:AOTCache`, the options of the training run and
@@ -501,6 +502,26 @@ by its exit code.
   the training run and the launcher share.
 - **Named modules, one layer.** An application launched from the class path is refused, since the runtime
   image holds named modules alone, and so is one that declares further module layers.
+
+### Compiled code and the processor
+
+From JDK 28, a JVM also compiles the methods the training run used most and stores that code in the cache, so
+the application starts and warms up faster. That code is compiled for the processor of the machine that ran the build. A
+machine whose processor lacks one of its features starts without the code, and one whose processor has more
+features is held to those of the build machine and leaves the others unused.
+
+A cache shipped to machines other than the build machine, as an application image usually is, can therefore
+leave its code out:
+
+```properties
+# build.jenesis/aot.properties
+arguments=Ada
+code=false
+```
+
+The training run then switches off the compiled code, stubs and adapters that the JVM would store, and the
+cache keeps the loaded classes and the profiles of the run. A runtime image of an earlier JDK stores no
+compiled code, so there the key changes nothing.
 
 ### Running under a Java agent
 
