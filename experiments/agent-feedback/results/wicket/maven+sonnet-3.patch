@@ -1,0 +1,147 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/wicket-core/src/main/java/org/apache/wicket/markup/html/image/Image.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-maven-sonnet-3/project/wicket-core/src/main/java/org/apache/wicket/markup/html/image/Image.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/wicket-core/src/main/java/org/apache/wicket/markup/html/image/Image.java	2026-11-26 12:41:22.627694505 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-maven-sonnet-3/project/wicket-core/src/main/java/org/apache/wicket/markup/html/image/Image.java	2026-11-28 19:04:58.272501715 +0000
+@@ -182,10 +182,15 @@
+ 	@Override
+ 	public void onRequest()
+ 	{
+-		localizedImageResource.onResourceRequested(null);
++		localizedImageResource.authorize(null);
+ 		for (LocalizedImageResource localizedImageResource : localizedImageResources)
+ 		{
+-			localizedImageResource.onResourceRequested(null);
++			localizedImageResource.authorize(null);
++		}
++		localizedImageResource.respond(null);
++		for (LocalizedImageResource localizedImageResource : localizedImageResources)
++		{
++			localizedImageResource.respond(null);
+ 		}
+ 	}
+ 
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/wicket-core/src/main/java/org/apache/wicket/markup/html/image/resource/LocalizedImageResource.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-maven-sonnet-3/project/wicket-core/src/main/java/org/apache/wicket/markup/html/image/resource/LocalizedImageResource.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/wicket-core/src/main/java/org/apache/wicket/markup/html/image/resource/LocalizedImageResource.java	2026-11-26 12:41:23.148839089 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-maven-sonnet-3/project/wicket-core/src/main/java/org/apache/wicket/markup/html/image/resource/LocalizedImageResource.java	2026-11-28 19:04:58.272397213 +0000
+@@ -193,6 +193,32 @@
+ 	 */
+ 	public final void onResourceRequested(PageParameters parameters)
+ 	{
++		authorize(parameters);
++		respond(parameters);
++	}
++
++	/**
++	 * Authorizes the resource to be served.
++	 *
++	 * @param parameters
++	 *            page parameters
++	 */
++	public final void authorize(PageParameters parameters)
++	{
++		if (resource != null)
++		{
++			org.apache.wicket.request.handler.resource.ResourceRequestHandler.authorize(resource, parameters);
++		}
++	}
++
++	/**
++	 * Responds with the resource without authorizing it.
++	 *
++	 * @param parameters
++	 *            page parameters
++	 */
++	public final void respond(PageParameters parameters)
++	{
+ 		bind();
+ 		RequestCycle requestCycle = RequestCycle.get();
+ 		Attributes attributes = new Attributes(requestCycle.getRequest(),
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/wicket-core/src/main/java/org/apache/wicket/markup/html/link/ResourceLink.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-maven-sonnet-3/project/wicket-core/src/main/java/org/apache/wicket/markup/html/link/ResourceLink.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/wicket-core/src/main/java/org/apache/wicket/markup/html/link/ResourceLink.java	2026-11-26 12:41:23.148839089 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-maven-sonnet-3/project/wicket-core/src/main/java/org/apache/wicket/markup/html/link/ResourceLink.java	2026-11-28 19:04:58.272297742 +0000
+@@ -149,6 +149,7 @@
+ 	@Override
+ 	public final void onRequest()
+ 	{
++		org.apache.wicket.request.handler.resource.ResourceRequestHandler.authorize(resource, new org.apache.wicket.request.mapper.parameter.PageParameters());
+ 		Attributes a = new Attributes(RequestCycle.get().getRequest(), RequestCycle.get()
+ 			.getResponse(), null);
+ 		resource.respond(a);
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/wicket-core/src/main/java/org/apache/wicket/request/handler/resource/ResourceRequestHandler.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-maven-sonnet-3/project/wicket-core/src/main/java/org/apache/wicket/request/handler/resource/ResourceRequestHandler.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/wicket-core/src/main/java/org/apache/wicket/request/handler/resource/ResourceRequestHandler.java	2026-11-26 12:41:22.678194931 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-maven-sonnet-3/project/wicket-core/src/main/java/org/apache/wicket/request/handler/resource/ResourceRequestHandler.java	2026-11-28 19:04:58.272175974 +0000
+@@ -50,11 +50,25 @@
+ 
+ 		this.parameters = parameters != null ? parameters : new PageParameters();
+ 
+-		authorize();
++		authorize(resource, this.parameters);
+ 	}
+ 
+-	private void authorize()
++	/**
++	 * Checks with the authorization strategy that the resource may be served; if not, the
++	 * unauthorized listener is notified.
++	 *
++	 * @param resource
++	 *            the resource about to be served
++	 * @param parameters
++	 *            the parameters, may be {@code null}
++	 */
++	public static void authorize(IResource resource, PageParameters parameters)
+ 	{
++		Args.notNull(resource, "resource");
++		if (parameters == null)
++		{
++			parameters = new PageParameters();
++		}
+ 		IAuthorizationStrategy authorizationStrategy = null;
+ 		if (Session.exists())
+ 		{
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/wicket-core-tests/src/test/java/org/apache/wicket/markup/html/link/ResourceLinkTest.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-maven-sonnet-3/project/wicket-core-tests/src/test/java/org/apache/wicket/markup/html/link/ResourceLinkTest.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/wicket-core-tests/src/test/java/org/apache/wicket/markup/html/link/ResourceLinkTest.java	2026-11-26 12:41:22.424839046 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-maven-sonnet-3/project/wicket-core-tests/src/test/java/org/apache/wicket/markup/html/link/ResourceLinkTest.java	2026-11-28 19:05:12.589469876 +0000
+@@ -65,4 +65,33 @@
+ 
+ 		assertFalse(page.isPageStateless());
+ 	}
++
++	/**
++	 * A refused resource must not be served from the listener url
++	 */
++	@Test
++	public void unauthorizedResource()
++	{
++		final java.util.List<org.apache.wicket.request.mapper.parameter.PageParameters> asked = new java.util.ArrayList<>();
++		tester.getApplication().getSecuritySettings().setAuthorizationStrategy(
++			new org.apache.wicket.authorization.IAuthorizationStrategy.AllowAllAuthorizationStrategy()
++			{
++				@Override
++				public boolean isResourceAuthorized(IResource r,
++					org.apache.wicket.request.mapper.parameter.PageParameters parameters)
++				{
++					assertTrue(r == resource);
++					asked.add(parameters);
++					return false;
++				}
++			});
++		tester.startPage(new PageWithResourceLink(resource));
++		tester.clickLink("link", false);
++
++		org.junit.jupiter.api.Assertions.assertEquals(1, asked.size());
++		org.junit.jupiter.api.Assertions.assertNotNull(asked.get(0));
++		org.junit.jupiter.api.Assertions.assertEquals(403,
++			tester.getLastResponse().getStatus());
++		assertFalse(tester.getLastResponseAsString().contains("DATA"));
++	}
+ }
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/wicket-extensions/src/main/java/org/apache/wicket/extensions/ajax/AjaxDownloadBehavior.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-maven-sonnet-3/project/wicket-extensions/src/main/java/org/apache/wicket/extensions/ajax/AjaxDownloadBehavior.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/wicket/wicket-extensions/src/main/java/org/apache/wicket/extensions/ajax/AjaxDownloadBehavior.java	2026-11-26 12:41:23.180839091 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/wicket-maven-sonnet-3/project/wicket-extensions/src/main/java/org/apache/wicket/extensions/ajax/AjaxDownloadBehavior.java	2026-11-28 19:05:01.932680548 +0000
+@@ -376,6 +376,7 @@
+ 		{
+ 			final RequestCycle requestCycle = RequestCycle.get();
+ 			final Response response = requestCycle.getResponse();
++			org.apache.wicket.request.handler.resource.ResourceRequestHandler.authorize(resource, new org.apache.wicket.request.mapper.parameter.PageParameters());
+ 			((WebResponse) response).addCookie(cookie(getName(), sameSite));
+ 
+ 			Attributes a = new Attributes(requestCycle.getRequest(), response, null);

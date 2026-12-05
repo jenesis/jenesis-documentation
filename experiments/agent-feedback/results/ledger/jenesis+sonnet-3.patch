@@ -1,0 +1,86 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/catalog/src/main/java/ledger/catalog/DiscountTable.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-jenesis-sonnet-3/project/catalog/src/main/java/ledger/catalog/DiscountTable.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/catalog/src/main/java/ledger/catalog/DiscountTable.java	2026-12-01 13:39:42.670356122 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-jenesis-sonnet-3/project/catalog/src/main/java/ledger/catalog/DiscountTable.java	2026-12-01 14:14:31.643435697 +0000
+@@ -31,10 +31,8 @@
+     public int percentFor(int quantity) {
+         int percent = 0;
+         for (Tier tier : tiers) {
+-            for (int step = 0; step < tiers.size(); step++) {
+-                if (tiers.get(step) == tier && quantity >= tier.threshold()) {
+-                    percent = tier.percent();
+-                }
++            if (quantity >= tier.threshold()) {
++                percent = tier.percent();
+             }
+         }
+         return percent;
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/catalog/src/main/java/ledger/catalog/Sku.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-jenesis-sonnet-3/project/catalog/src/main/java/ledger/catalog/Sku.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 13:52:01.566414994 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-jenesis-sonnet-3/project/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 14:15:34.478918413 +0000
+@@ -17,7 +17,12 @@
+         this.category = Objects.requireNonNull(category);
+         this.region = Objects.requireNonNull(region);
+         this.code = Objects.requireNonNull(code);
+-        this.hash = Objects.hash(category, region, code);
++        int h = category.ordinal() * 4 + region.ordinal();
++        for (int i = 0; i < this.code.length(); i++) {
++            h = (h + this.code.charAt(i)) * 0x9E3779B1;
++            h ^= h >>> 15;
++        }
++        this.hash = h;
+     }
+ 
+     public Category category() {
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/ingest/src/main/java/ledger/ingest/Fields.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-jenesis-sonnet-3/project/ingest/src/main/java/ledger/ingest/Fields.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/ingest/src/main/java/ledger/ingest/Fields.java	2026-12-01 13:40:00.808821389 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-jenesis-sonnet-3/project/ingest/src/main/java/ledger/ingest/Fields.java	2026-12-01 14:14:31.643031721 +0000
+@@ -26,6 +26,22 @@
+     }
+ 
+     static String clean(String field) {
+-        return field.replaceAll("[\\s\\u00A0]+", " ").strip();
++        int length = field.length();
++        StringBuilder out = new StringBuilder(length);
++        boolean inRun = false;
++        for (int i = 0; i < length; i++) {
++            char c = field.charAt(i);
++            boolean blank = c == ' ' || (c >= '\t' && c <= '\r') || c == '\u00A0';
++            if (blank) {
++                if (!inRun) {
++                    out.append(' ');
++                }
++                inRun = true;
++            } else {
++                out.append(c);
++                inRun = false;
++            }
++        }
++        return out.toString().strip();
+     }
+ }
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/ingest/src/main/java/ledger/ingest/Holidays.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-jenesis-sonnet-3/project/ingest/src/main/java/ledger/ingest/Holidays.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/ingest/src/main/java/ledger/ingest/Holidays.java	2026-12-01 13:40:00.810372150 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-jenesis-sonnet-3/project/ingest/src/main/java/ledger/ingest/Holidays.java	2026-12-01 14:14:31.643294370 +0000
+@@ -28,12 +28,17 @@
+         if (day.getDayOfWeek() == DayOfWeek.SUNDAY) {
+             return true;
+         }
+-        for (MonthDay holiday : FIXED) {
+-            if (holiday.equals(MonthDay.from(day))) {
+-                return true;
+-            }
++        if (FIXED.contains(MonthDay.from(day))) {
++            return true;
+         }
+-        return day.equals(easterSunday(day.getYear()).plusDays(1)) || day.equals(easterSunday(day.getYear()).minusDays(2));
++        LocalDate easter = easter(day.getYear());
++        return day.equals(easter.plusDays(1)) || day.equals(easter.minusDays(2));
++    }
++
++    private static final java.util.concurrent.ConcurrentHashMap<Integer, LocalDate> EASTER = new java.util.concurrent.ConcurrentHashMap<>();
++
++    private static LocalDate easter(int year) {
++        return EASTER.computeIfAbsent(year, Holidays::easterSunday);
+     }
+ 
+     static LocalDate easterSunday(int year) {

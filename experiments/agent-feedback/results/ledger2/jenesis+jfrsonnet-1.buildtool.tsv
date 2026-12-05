@@ -1,0 +1,4 @@
+jenesis	1796140704.327	38.802	1	4800	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.print.tests=true build/jenesis/Make.java +report
+jenesis	1796140750.470	13.646	1	4786	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.print.tests=true build/jenesis/Make.java +report
+jenesis	1796140772.583	8.442	0	2362	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.print.tests=true build/jenesis/Make.java +report
+jenesis	1796140782.767	4.284	0	344	-Djenesis.print.progress=false -Djenesis.test.summary build/jenesis/Make.java

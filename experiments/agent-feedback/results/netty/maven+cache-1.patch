@@ -1,0 +1,105 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/netty/transport/src/main/java/io/netty/channel/SingleThreadIoEventLoop.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/netty-maven-cache-1/project/transport/src/main/java/io/netty/channel/SingleThreadIoEventLoop.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/netty/transport/src/main/java/io/netty/channel/SingleThreadIoEventLoop.java	2026-11-27 10:01:17.213499501 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/netty-maven-cache-1/project/transport/src/main/java/io/netty/channel/SingleThreadIoEventLoop.java	2026-11-28 12:40:51.212455360 +0000
+@@ -51,7 +51,10 @@
+         @Override
+         public boolean canBlock() {
+             assert inEventLoop();
+-            return !hasTasks() && !hasScheduledTasks();
++            // We must not block if a suspension was requested and can be completed: trySuspend() calls wakeup()
++            // only once, and some IoHandlers (like epoll) ignore a wakeup() that arrives while they are not blocked.
++            // If we blocked here we would only notice the suspend request once something else wakes us up.
++            return !hasTasks() && !hasScheduledTasks() && !canSuspend();
+         }
+ 
+         @Override
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/netty/transport/src/test/java/io/netty/channel/SingleThreadIoEventLoopTest.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/netty-maven-cache-1/project/transport/src/test/java/io/netty/channel/SingleThreadIoEventLoopTest.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/netty/transport/src/test/java/io/netty/channel/SingleThreadIoEventLoopTest.java	2026-11-27 10:01:17.213499501 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/netty-maven-cache-1/project/transport/src/test/java/io/netty/channel/SingleThreadIoEventLoopTest.java	2026-11-28 12:39:54.833703091 +0000
+@@ -183,6 +183,86 @@
+         }
+     }
+ 
++    @Test
++    void testSuspendRequestedRightBeforeBlockingTerminatesThread() throws Exception {
++        final CountDownLatch aboutToBlock = new CountDownLatch(1);
++        final CountDownLatch suspendRequested = new CountDownLatch(1);
++        final AtomicBoolean pauseBeforeBlocking = new AtomicBoolean();
++
++        // Behaves like the epoll IoHandler: a wakeup() is only honoured while the handler is actually blocked.
++        class WakeupOnlyWhileBlockedIoHandler extends TestIoHandler {
++            private final AtomicBoolean blocked = new AtomicBoolean();
++            private final Semaphore wakeups = new Semaphore(0);
++
++            WakeupOnlyWhileBlockedIoHandler(ThreadAwareExecutor executor) {
++                super(executor);
++            }
++
++            @Override
++            public void wakeup() {
++                if (blocked.compareAndSet(true, false)) {
++                    wakeups.release();
++                }
++            }
++
++            @Override
++            public int run(IoHandlerContext context) {
++                if (pauseBeforeBlocking.compareAndSet(true, false)) {
++                    // Let the test call trySuspend() while we are about to block but are not blocked yet, so its
++                    // wakeup() is ignored.
++                    aboutToBlock.countDown();
++                    try {
++                        suspendRequested.await();
++                    } catch (InterruptedException e) {
++                        Thread.currentThread().interrupt();
++                        return 0;
++                    }
++                }
++                blocked.set(true);
++                if (context.canBlock()) {
++                    try {
++                        wakeups.acquire();
++                    } catch (InterruptedException e) {
++                        Thread.currentThread().interrupt();
++                    }
++                }
++                blocked.set(false);
++                return 0;
++            }
++        }
++
++        TestThreadFactory threadFactory = new TestThreadFactory();
++        SingleThreadIoEventLoop loop = new SingleThreadIoEventLoop(null, threadFactory,
++                new IoHandlerFactory() {
++                    @Override
++                    public IoHandler newHandler(ThreadAwareExecutor eventLoop) {
++                        return new WakeupOnlyWhileBlockedIoHandler(eventLoop);
++                    }
++
++                    @Override
++                    public boolean isChangingThreadSupported() {
++                        return true;
++                    }
++                });
++        try {
++            loop.execute(() -> pauseBeforeBlocking.set(true));
++            Thread thread = threadFactory.threads.take();
++            assertTrue(aboutToBlock.await(10, TimeUnit.SECONDS));
++
++            assertTrue(loop.trySuspend());
++            suspendRequested.countDown();
++            assertTrue(loop.isSuspended());
++
++            // The thread must finish without anything else waking up the loop.
++            thread.join(TimeUnit.SECONDS.toMillis(10));
++            assertFalse(thread.isAlive());
++            assertTrue(loop.isSuspended());
++        } finally {
++            suspendRequested.countDown();
++            loop.shutdownGracefully(0, 0, TimeUnit.SECONDS).syncUninterruptibly();
++        }
++    }
++
+     @Disabled("This test is flaky and will often stall the build")
+     @Test
+     void testSuspendingWhileRegistrationActive() throws Exception {

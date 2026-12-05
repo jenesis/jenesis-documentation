@@ -1,0 +1,521 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/guava/guava/src/com/google/common/collect/AbstractNavigableMap.java /home/user/work/runs/guava-maven-delay0-3/project/guava/src/com/google/common/collect/AbstractNavigableMap.java
+--- /home/user/work/base/guava/guava/src/com/google/common/collect/AbstractNavigableMap.java	2026-11-29 18:30:41.199050194 +0000
++++ /home/user/work/runs/guava-maven-delay0-3/project/guava/src/com/google/common/collect/AbstractNavigableMap.java	2026-11-30 08:58:51.250678058 +0000
+@@ -16,7 +16,7 @@
+ 
+ package com.google.common.collect;
+ 
+-import static com.google.common.collect.Iterators.pollNext;
++import static com.google.common.collect.Maps.immutableEntryOrNull;
+ import static com.google.common.collect.Maps.keyOrNull;
+ 
+ import com.google.common.annotations.GwtIncompatible;
+@@ -43,22 +43,37 @@
+ 
+   @Override
+   public final @Nullable Entry<K, V> firstEntry() {
+-    return Iterators.<@Nullable Entry<K, V>>getNext(entryIterator(), null);
++    return immutableEntryOrNull(Iterators.<@Nullable Entry<K, V>>getNext(entryIterator(), null));
+   }
+ 
+   @Override
+   public final @Nullable Entry<K, V> lastEntry() {
+-    return Iterators.<@Nullable Entry<K, V>>getNext(descendingEntryIterator(), null);
++    return immutableEntryOrNull(
++        Iterators.<@Nullable Entry<K, V>>getNext(descendingEntryIterator(), null));
+   }
+ 
+   @Override
+   public @Nullable Entry<K, V> pollFirstEntry() {
+-    return pollNext(entryIterator());
++    return pollSnapshot(entryIterator());
+   }
+ 
+   @Override
+   public @Nullable Entry<K, V> pollLastEntry() {
+-    return pollNext(descendingEntryIterator());
++    return pollSnapshot(descendingEntryIterator());
++  }
++
++  /**
++   * Removes the next entry of {@code iterator} and returns an immutable snapshot of it, taken
++   * before the removal, since some maps (like {@code TreeMap}) reuse entry objects after removal.
++   */
++  static <K extends @Nullable Object, V extends @Nullable Object> @Nullable Entry<K, V>
++      pollSnapshot(Iterator<Entry<K, V>> iterator) {
++    if (iterator.hasNext()) {
++      Entry<K, V> result = Maps.immutableEntry(iterator.next());
++      iterator.remove();
++      return result;
++    }
++    return null;
+   }
+ 
+   @Override
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/guava/guava/src/com/google/common/collect/ForwardingNavigableMap.java /home/user/work/runs/guava-maven-delay0-3/project/guava/src/com/google/common/collect/ForwardingNavigableMap.java
+--- /home/user/work/base/guava/guava/src/com/google/common/collect/ForwardingNavigableMap.java	2026-11-29 18:30:41.199257445 +0000
++++ /home/user/work/runs/guava-maven-delay0-3/project/guava/src/com/google/common/collect/ForwardingNavigableMap.java	2026-11-30 08:58:51.250845425 +0000
+@@ -16,7 +16,8 @@
+ 
+ package com.google.common.collect;
+ 
+-import static com.google.common.collect.Iterators.pollNext;
++import static com.google.common.collect.AbstractNavigableMap.pollSnapshot;
++import static com.google.common.collect.Maps.immutableEntryOrNull;
+ import static com.google.common.collect.Maps.keyOrNull;
+ 
+ import com.google.common.annotations.GwtIncompatible;
+@@ -187,7 +188,7 @@
+    * forward to this implementation.
+    */
+   protected @Nullable Entry<K, V> standardFirstEntry() {
+-    return Iterables.<@Nullable Entry<K, V>>getFirst(entrySet(), null);
++    return immutableEntryOrNull(Iterables.<@Nullable Entry<K, V>>getFirst(entrySet(), null));
+   }
+ 
+   /**
+@@ -215,7 +216,8 @@
+    * override {@code lastEntry} to forward to this implementation.
+    */
+   protected @Nullable Entry<K, V> standardLastEntry() {
+-    return Iterables.<@Nullable Entry<K, V>>getFirst(descendingMap().entrySet(), null);
++    return immutableEntryOrNull(
++        Iterables.<@Nullable Entry<K, V>>getFirst(descendingMap().entrySet(), null));
+   }
+ 
+   /**
+@@ -242,7 +244,7 @@
+    * forward to this implementation.
+    */
+   protected @Nullable Entry<K, V> standardPollFirstEntry() {
+-    return pollNext(entrySet().iterator());
++    return pollSnapshot(entrySet().iterator());
+   }
+ 
+   @Override
+@@ -256,7 +258,7 @@
+    * override {@code pollFirstEntry} to forward to this implementation.
+    */
+   protected @Nullable Entry<K, V> standardPollLastEntry() {
+-    return pollNext(descendingMap().entrySet().iterator());
++    return pollSnapshot(descendingMap().entrySet().iterator());
+   }
+ 
+   @Override
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/guava/guava/src/com/google/common/collect/Maps.java /home/user/work/runs/guava-maven-delay0-3/project/guava/src/com/google/common/collect/Maps.java
+--- /home/user/work/base/guava/guava/src/com/google/common/collect/Maps.java	2026-11-29 18:30:41.199257445 +0000
++++ /home/user/work/runs/guava-maven-delay0-3/project/guava/src/com/google/common/collect/Maps.java	2026-11-30 08:58:56.286931051 +0000
+@@ -26,7 +26,6 @@
+ import static com.google.common.collect.Collections2.safeContains;
+ import static com.google.common.collect.Collections2.transform;
+ import static com.google.common.collect.Iterables.any;
+-import static com.google.common.collect.Iterables.removeFirstMatching;
+ import static com.google.common.collect.Iterators.contains;
+ import static com.google.common.collect.Iterators.filter;
+ import static com.google.common.collect.Iterators.transform;
+@@ -3294,12 +3293,29 @@
+ 
+     @Override
+     public @Nullable Entry<K, V> pollFirstEntry() {
+-      return removeFirstMatching(unfiltered.entrySet(), entryPredicate);
++      return pollFirstMatching(unfiltered.entrySet().iterator());
+     }
+ 
+     @Override
+     public @Nullable Entry<K, V> pollLastEntry() {
+-      return removeFirstMatching(unfiltered.descendingMap().entrySet(), entryPredicate);
++      return pollFirstMatching(unfiltered.descendingMap().entrySet().iterator());
++    }
++
++    /**
++     * Removes the first entry of {@code iterator} that satisfies the predicate and returns an
++     * immutable snapshot of it, taken before the removal: some maps (like {@code TreeMap}) reuse
++     * entry objects after removal, and navigation methods must return snapshots anyway.
++     */
++    private @Nullable Entry<K, V> pollFirstMatching(Iterator<Entry<K, V>> iterator) {
++      while (iterator.hasNext()) {
++        Entry<K, V> next = iterator.next();
++        if (entryPredicate.apply(next)) {
++          Entry<K, V> snapshot = immutableEntry(next);
++          iterator.remove();
++          return snapshot;
++        }
++      }
++      return null;
+     }
+ 
+     @Override
+@@ -3896,6 +3912,21 @@
+     return (entry == null) ? null : entry.getKey();
+   }
+ 
++  /** Returns an immutable snapshot of the current mapping of {@code entry}. */
++  static <K extends @Nullable Object, V extends @Nullable Object> Entry<K, V> immutableEntry(
++      Entry<K, V> entry) {
++    return immutableEntry(entry.getKey(), entry.getValue());
++  }
++
++  /**
++   * Returns an immutable snapshot of the current mapping of {@code entry}, or {@code null} if
++   * {@code entry} is {@code null}.
++   */
++  static <K extends @Nullable Object, V extends @Nullable Object> @Nullable Entry<K, V>
++      immutableEntryOrNull(@Nullable Entry<K, V> entry) {
++    return (entry == null) ? null : immutableEntry(entry.getKey(), entry.getValue());
++  }
++
+   static <V extends @Nullable Object> @Nullable V valueOrNull(@Nullable Entry<?, V> entry) {
+     return (entry == null) ? null : entry.getValue();
+   }
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/guava/guava-testlib/src/com/google/common/collect/testing/testers/NavigableMapNavigationTester.java /home/user/work/runs/guava-maven-delay0-3/project/guava-testlib/src/com/google/common/collect/testing/testers/NavigableMapNavigationTester.java
+--- /home/user/work/base/guava/guava-testlib/src/com/google/common/collect/testing/testers/NavigableMapNavigationTester.java	2026-11-29 18:30:41.183257444 +0000
++++ /home/user/work/runs/guava-maven-delay0-3/project/guava-testlib/src/com/google/common/collect/testing/testers/NavigableMapNavigationTester.java	2026-11-30 08:59:11.623837607 +0000
+@@ -34,6 +34,7 @@
+ import java.util.List;
+ import java.util.Map.Entry;
+ import java.util.NavigableMap;
++import org.jspecify.annotations.Nullable;
+ 
+ /**
+  * A generic JUnit test which tests operations on a NavigableMap. Can't be invoked directly; please
+@@ -79,153 +80,169 @@
+     navigableMap = (NavigableMap<K, V>) getMap();
+   }
+ 
++  /**
++   * Asserts that {@code entry}, as returned by one of the navigation methods, is an immutable
++   * snapshot (as {@link NavigableMap} specifies), and returns it.
++   */
++  private @Nullable Entry<K, V> immutable(@Nullable Entry<K, V> entry) {
++    if (entry != null) {
++      K key = entry.getKey();
++      V value = entry.getValue();
++      assertThrows(UnsupportedOperationException.class, () -> entry.setValue(v3()));
++      assertThrows(UnsupportedOperationException.class, () -> entry.setValue(value));
++      assertEquals(key, entry.getKey());
++      assertEquals(value, entry.getValue());
++    }
++    return entry;
++  }
++
+   @CollectionSize.Require(ZERO)
+   public void testEmptyMapFirst() {
+-    assertNull(navigableMap.firstEntry());
++    assertNull(immutable(navigableMap.firstEntry()));
+   }
+ 
+   @MapFeature.Require(SUPPORTS_REMOVE)
+   @CollectionSize.Require(ZERO)
+   public void testEmptyMapPollFirst() {
+-    assertNull(navigableMap.pollFirstEntry());
++    assertNull(immutable(navigableMap.pollFirstEntry()));
+   }
+ 
+   @CollectionSize.Require(ZERO)
+   public void testEmptyMapNearby() {
+-    assertNull(navigableMap.lowerEntry(k0()));
++    assertNull(immutable(navigableMap.lowerEntry(k0())));
+     assertNull(navigableMap.lowerKey(k0()));
+-    assertNull(navigableMap.floorEntry(k0()));
++    assertNull(immutable(navigableMap.floorEntry(k0())));
+     assertNull(navigableMap.floorKey(k0()));
+-    assertNull(navigableMap.ceilingEntry(k0()));
++    assertNull(immutable(navigableMap.ceilingEntry(k0())));
+     assertNull(navigableMap.ceilingKey(k0()));
+-    assertNull(navigableMap.higherEntry(k0()));
++    assertNull(immutable(navigableMap.higherEntry(k0())));
+     assertNull(navigableMap.higherKey(k0()));
+   }
+ 
+   @CollectionSize.Require(ZERO)
+   public void testEmptyMapLast() {
+-    assertNull(navigableMap.lastEntry());
++    assertNull(immutable(navigableMap.lastEntry()));
+   }
+ 
+   @MapFeature.Require(SUPPORTS_REMOVE)
+   @CollectionSize.Require(ZERO)
+   public void testEmptyMapPollLast() {
+-    assertNull(navigableMap.pollLastEntry());
++    assertNull(immutable(navigableMap.pollLastEntry()));
+   }
+ 
+   @CollectionSize.Require(ONE)
+   public void testSingletonMapFirst() {
+-    assertEquals(a, navigableMap.firstEntry());
++    assertEquals(a, immutable(navigableMap.firstEntry()));
+   }
+ 
+   @MapFeature.Require(SUPPORTS_REMOVE)
+   @CollectionSize.Require(ONE)
+   public void testSingletonMapPollFirst() {
+-    assertEquals(a, navigableMap.pollFirstEntry());
++    assertEquals(a, immutable(navigableMap.pollFirstEntry()));
+     assertTrue(navigableMap.isEmpty());
+   }
+ 
+   @CollectionSize.Require(ONE)
+   public void testSingletonMapNearby() {
+-    assertNull(navigableMap.lowerEntry(k0()));
++    assertNull(immutable(navigableMap.lowerEntry(k0())));
+     assertNull(navigableMap.lowerKey(k0()));
+-    assertEquals(a, navigableMap.floorEntry(k0()));
++    assertEquals(a, immutable(navigableMap.floorEntry(k0())));
+     assertEquals(a.getKey(), navigableMap.floorKey(k0()));
+-    assertEquals(a, navigableMap.ceilingEntry(k0()));
++    assertEquals(a, immutable(navigableMap.ceilingEntry(k0())));
+     assertEquals(a.getKey(), navigableMap.ceilingKey(k0()));
+-    assertNull(navigableMap.higherEntry(k0()));
++    assertNull(immutable(navigableMap.higherEntry(k0())));
+     assertNull(navigableMap.higherKey(k0()));
+   }
+ 
+   @CollectionSize.Require(ONE)
+   public void testSingletonMapLast() {
+-    assertEquals(a, navigableMap.lastEntry());
++    assertEquals(a, immutable(navigableMap.lastEntry()));
+   }
+ 
+   @MapFeature.Require(SUPPORTS_REMOVE)
+   @CollectionSize.Require(ONE)
+   public void testSingletonMapPollLast() {
+-    assertEquals(a, navigableMap.pollLastEntry());
++    assertEquals(a, immutable(navigableMap.pollLastEntry()));
+     assertTrue(navigableMap.isEmpty());
+   }
+ 
+   @CollectionSize.Require(SEVERAL)
+   public void testFirst() {
+-    assertEquals(a, navigableMap.firstEntry());
++    assertEquals(a, immutable(navigableMap.firstEntry()));
+   }
+ 
+   @MapFeature.Require(SUPPORTS_REMOVE)
+   @CollectionSize.Require(SEVERAL)
+   public void testPollFirst() {
+-    assertEquals(a, navigableMap.pollFirstEntry());
++    assertEquals(a, immutable(navigableMap.pollFirstEntry()));
+     assertEquals(entries.subList(1, entries.size()), copyToList(navigableMap.entrySet()));
+   }
+ 
+   @MapFeature.Require(absent = SUPPORTS_REMOVE)
+   public void testPollFirstUnsupported() {
+-    assertThrows(UnsupportedOperationException.class, () -> navigableMap.pollFirstEntry());
++    assertThrows(UnsupportedOperationException.class, () -> immutable(navigableMap.pollFirstEntry()));
+   }
+ 
+   @CollectionSize.Require(SEVERAL)
+   public void testLower() {
+     resetWithHole();
+-    assertEquals(null, navigableMap.lowerEntry(a.getKey()));
++    assertEquals(null, immutable(navigableMap.lowerEntry(a.getKey())));
+     assertEquals(null, navigableMap.lowerKey(a.getKey()));
+-    assertEquals(a, navigableMap.lowerEntry(b.getKey()));
++    assertEquals(a, immutable(navigableMap.lowerEntry(b.getKey())));
+     assertEquals(a.getKey(), navigableMap.lowerKey(b.getKey()));
+-    assertEquals(a, navigableMap.lowerEntry(c.getKey()));
++    assertEquals(a, immutable(navigableMap.lowerEntry(c.getKey())));
+     assertEquals(a.getKey(), navigableMap.lowerKey(c.getKey()));
+   }
+ 
+   @CollectionSize.Require(SEVERAL)
+   public void testFloor() {
+     resetWithHole();
+-    assertEquals(a, navigableMap.floorEntry(a.getKey()));
++    assertEquals(a, immutable(navigableMap.floorEntry(a.getKey())));
+     assertEquals(a.getKey(), navigableMap.floorKey(a.getKey()));
+-    assertEquals(a, navigableMap.floorEntry(b.getKey()));
++    assertEquals(a, immutable(navigableMap.floorEntry(b.getKey())));
+     assertEquals(a.getKey(), navigableMap.floorKey(b.getKey()));
+-    assertEquals(c, navigableMap.floorEntry(c.getKey()));
++    assertEquals(c, immutable(navigableMap.floorEntry(c.getKey())));
+     assertEquals(c.getKey(), navigableMap.floorKey(c.getKey()));
+   }
+ 
+   @CollectionSize.Require(SEVERAL)
+   public void testCeiling() {
+     resetWithHole();
+-    assertEquals(a, navigableMap.ceilingEntry(a.getKey()));
++    assertEquals(a, immutable(navigableMap.ceilingEntry(a.getKey())));
+     assertEquals(a.getKey(), navigableMap.ceilingKey(a.getKey()));
+-    assertEquals(c, navigableMap.ceilingEntry(b.getKey()));
++    assertEquals(c, immutable(navigableMap.ceilingEntry(b.getKey())));
+     assertEquals(c.getKey(), navigableMap.ceilingKey(b.getKey()));
+-    assertEquals(c, navigableMap.ceilingEntry(c.getKey()));
++    assertEquals(c, immutable(navigableMap.ceilingEntry(c.getKey())));
+     assertEquals(c.getKey(), navigableMap.ceilingKey(c.getKey()));
+   }
+ 
+   @CollectionSize.Require(SEVERAL)
+   public void testHigher() {
+     resetWithHole();
+-    assertEquals(c, navigableMap.higherEntry(a.getKey()));
++    assertEquals(c, immutable(navigableMap.higherEntry(a.getKey())));
+     assertEquals(c.getKey(), navigableMap.higherKey(a.getKey()));
+-    assertEquals(c, navigableMap.higherEntry(b.getKey()));
++    assertEquals(c, immutable(navigableMap.higherEntry(b.getKey())));
+     assertEquals(c.getKey(), navigableMap.higherKey(b.getKey()));
+-    assertEquals(null, navigableMap.higherEntry(c.getKey()));
++    assertEquals(null, immutable(navigableMap.higherEntry(c.getKey())));
+     assertEquals(null, navigableMap.higherKey(c.getKey()));
+   }
+ 
+   @CollectionSize.Require(SEVERAL)
+   public void testLast() {
+-    assertEquals(c, navigableMap.lastEntry());
++    assertEquals(c, immutable(navigableMap.lastEntry()));
+   }
+ 
+   @MapFeature.Require(SUPPORTS_REMOVE)
+   @CollectionSize.Require(SEVERAL)
+   public void testPollLast() {
+-    assertEquals(c, navigableMap.pollLastEntry());
++    assertEquals(c, immutable(navigableMap.pollLastEntry()));
+     assertEquals(entries.subList(0, entries.size() - 1), copyToList(navigableMap.entrySet()));
+   }
+ 
+   @MapFeature.Require(absent = SUPPORTS_REMOVE)
+   @CollectionSize.Require(SEVERAL)
+   public void testPollLastUnsupported() {
+-    assertThrows(UnsupportedOperationException.class, () -> navigableMap.pollLastEntry());
++    assertThrows(UnsupportedOperationException.class, () -> immutable(navigableMap.pollLastEntry()));
+   }
+ 
+   @CollectionSize.Require(SEVERAL)
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/guava/guava-tests/test/com/google/common/collect/ForwardingNavigableMapTest.java /home/user/work/runs/guava-maven-delay0-3/project/guava-tests/test/com/google/common/collect/ForwardingNavigableMapTest.java
+--- /home/user/work/base/guava/guava-tests/test/com/google/common/collect/ForwardingNavigableMapTest.java	2026-11-29 18:30:41.187769166 +0000
++++ /home/user/work/runs/guava-maven-delay0-3/project/guava-tests/test/com/google/common/collect/ForwardingNavigableMapTest.java	2026-11-30 08:59:38.480778102 +0000
+@@ -18,6 +18,7 @@
+ 
+ import static com.google.common.collect.Maps.immutableEntry;
+ import static com.google.common.truth.Truth.assertThat;
++import static org.junit.Assert.assertThrows;
+ 
+ import com.google.common.base.Function;
+ import com.google.common.collect.testing.NavigableMapTestSuiteBuilder;
+@@ -37,6 +38,7 @@
+ import java.util.NavigableSet;
+ import java.util.Set;
+ import java.util.SortedMap;
++import java.util.TreeMap;
+ import junit.framework.Test;
+ import junit.framework.TestCase;
+ import junit.framework.TestSuite;
+@@ -294,6 +296,32 @@
+     return suite;
+   }
+ 
++  public void testStandardPollEntriesReturnSnapshots() {
++    TreeMap<Integer, String> treeMap = new TreeMap<>();
++    treeMap.put(1, "one");
++    treeMap.put(2, "two");
++    treeMap.put(3, "three");
++    treeMap.put(4, "four");
++    NavigableMap<Integer, String> forwarding =
++        new StandardImplForwardingNavigableMap<>(treeMap.tailMap(2, true));
++    NavigableMap<Integer, String> lastForwarding =
++        new StandardLastEntryForwardingNavigableMap<>(treeMap.tailMap(2, true));
++    Entry<Integer, String> first = forwarding.firstEntry();
++    assertEquals(immutableEntry(2, "two"), first);
++    assertThrows(UnsupportedOperationException.class, () -> first.setValue("x"));
++    Entry<Integer, String> last = lastForwarding.lastEntry();
++    assertEquals(immutableEntry(4, "four"), last);
++    assertThrows(UnsupportedOperationException.class, () -> last.setValue("x"));
++
++    Entry<Integer, String> polled = forwarding.pollFirstEntry();
++    assertEquals(immutableEntry(2, "two"), polled);
++    assertThrows(UnsupportedOperationException.class, () -> polled.setValue("x"));
++    Entry<Integer, String> polledLast = forwarding.pollLastEntry();
++    assertEquals(immutableEntry(4, "four"), polledLast);
++    assertThrows(UnsupportedOperationException.class, () -> polledLast.setValue("x"));
++    assertEquals(ImmutableMap.of(1, "one", 3, "three"), treeMap);
++  }
++
+   public void testStandardLastEntry() {
+     NavigableMap<String, Integer> forwarding =
+         new StandardLastEntryForwardingNavigableMap<>(new SafeTreeMap<String, Integer>());
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/guava/guava-tests/test/com/google/common/collect/MapsTest.java /home/user/work/runs/guava-maven-delay0-3/project/guava-tests/test/com/google/common/collect/MapsTest.java
+--- /home/user/work/base/guava/guava-tests/test/com/google/common/collect/MapsTest.java	2026-11-29 18:30:41.187769166 +0000
++++ /home/user/work/runs/guava-maven-delay0-3/project/guava-tests/test/com/google/common/collect/MapsTest.java	2026-11-30 08:59:40.475696800 +0000
+@@ -50,6 +50,7 @@
+ import java.io.IOException;
+ import java.io.StringReader;
+ import java.lang.reflect.Field;
++import java.util.ArrayList;
+ import java.util.Arrays;
+ import java.util.Collection;
+ import java.util.Collections;
+@@ -1353,6 +1354,73 @@
+     assertEquals(ImmutableSortedMap.of("a", 2.0, "b", 3.0), transformed);
+   }
+ 
++  @GwtIncompatible // NavigableMap
++  public void testFilteredNavigableMapPollReturnsRemovedMapping() {
++    NavigableMap<Integer, String> unfiltered = new TreeMap<>();
++    unfiltered.put(1, "one");
++    unfiltered.put(2, "two");
++    unfiltered.put(3, "three");
++    NavigableMap<Integer, String> filtered = Maps.filterKeys(unfiltered, k -> k != 1);
++    assertEquals(immutableEntry(2, "two"), filtered.pollFirstEntry());
++    assertEquals(ImmutableMap.of(1, "one", 3, "three"), unfiltered);
++
++    NavigableMap<Integer, Integer> odd = new TreeMap<>();
++    for (int i = 0; i < 10; i++) {
++      odd.put(i, i);
++    }
++    NavigableMap<Integer, Integer> filteredOdd = Maps.filterKeys(odd, k -> k % 2 == 1);
++    List<Integer> polled = new ArrayList<>();
++    for (Entry<Integer, Integer> e; (e = filteredOdd.pollFirstEntry()) != null; ) {
++      polled.add(e.getKey());
++    }
++    assertEquals(ImmutableList.of(1, 3, 5, 7, 9), polled);
++
++    NavigableMap<Integer, Integer> even = new TreeMap<>();
++    for (int i = 0; i < 10; i++) {
++      even.put(i, i);
++    }
++    NavigableMap<Integer, Integer> filteredEven = Maps.filterKeys(even, k -> k % 2 == 0);
++    polled.clear();
++    for (Entry<Integer, Integer> e; (e = filteredEven.pollLastEntry()) != null; ) {
++      polled.add(e.getKey());
++    }
++    assertEquals(ImmutableList.of(8, 6, 4, 2, 0), polled);
++  }
++
++  @GwtIncompatible // NavigableMap
++  public void testFilteredNavigableMapNavigationEntriesAreSnapshots() {
++    NavigableMap<Integer, String> unfiltered = new TreeMap<>();
++    unfiltered.put(1, "one");
++    unfiltered.put(2, "two");
++    unfiltered.put(3, "three");
++    NavigableMap<Integer, String> filtered = Maps.filterValues(unfiltered, v -> v.length() == 3);
++    List<Entry<Integer, String>> entries = new ArrayList<>();
++    entries.add(filtered.firstEntry());
++    entries.add(filtered.lastEntry());
++    entries.add(filtered.ceilingEntry(2));
++    entries.add(filtered.floorEntry(2));
++    entries.add(filtered.higherEntry(1));
++    entries.add(filtered.lowerEntry(2));
++    entries.add(filtered.descendingMap().firstEntry());
++    entries.add(filtered.headMap(2, true).lastEntry());
++    for (Entry<Integer, String> entry : entries) {
++      String value = entry.getValue();
++      assertThrows(UnsupportedOperationException.class, () -> entry.setValue("rejected"));
++      assertThrows(UnsupportedOperationException.class, () -> entry.setValue("abc"));
++      assertEquals(value, entry.getValue());
++    }
++    assertEquals(ImmutableMap.of(1, "one", 2, "two", 3, "three"), unfiltered);
++
++    // Iteration still hands out live entries.
++    Entry<Integer, String> live = filtered.entrySet().iterator().next();
++    assertThrows(IllegalArgumentException.class, () -> live.setValue("rejected"));
++    live.setValue("uno");
++    assertEquals("uno", unfiltered.get(1));
++    Entry<Integer, String> liveDescending = filtered.descendingMap().entrySet().iterator().next();
++    liveDescending.setValue("dos");
++    assertEquals("dos", unfiltered.get(2));
++  }
++
+   public void testSortedMapTransformEntries() {
+     SortedMap<String, String> map = sortedNotNavigable(ImmutableSortedMap.of("a", "4", "b", "9"));
+     EntryTransformer<String, String, String> concat =

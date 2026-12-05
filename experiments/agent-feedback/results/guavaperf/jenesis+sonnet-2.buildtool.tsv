@@ -1,0 +1,2 @@
+jenesis	1796205124.445	26.246	1	1625	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*QuoteBookPerformanceTest build/jenesis/Make.java +quotes
+jenesis	1796205155.540	558.255	0	311	-Djenesis.print.progress=false -Djenesis.test.summary build/jenesis/Make.java

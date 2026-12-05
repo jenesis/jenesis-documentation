@@ -1,0 +1,29 @@
+diff -ruN a/catalog/src/main/java/ledger/catalog/Sku.java b/catalog/src/main/java/ledger/catalog/Sku.java
+--- a/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 13:52:01.566414994 +0000
++++ b/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 13:54:20.669854354 +0000
+@@ -6,7 +6,7 @@
+  * A stock keeping unit: what a line of an order sells, in the region it is sold in. Two SKUs are the same when they
+  * name the same article of the same category in the same region.
+  */
+-public final class Sku {
++public final class Sku implements Comparable<Sku> {
+ 
+     private final Category category;
+     private final Region region;
+@@ -37,6 +37,16 @@
+     }
+ 
+     @Override
++    public int compareTo(Sku other) {
++        int byCategory = category.compareTo(other.category);
++        if (byCategory != 0) {
++            return byCategory;
++        }
++        int byRegion = region.compareTo(other.region);
++        return byRegion != 0 ? byRegion : code.compareTo(other.code);
++    }
++
++    @Override
+     public boolean equals(Object other) {
+         return other instanceof Sku sku
+                 && category == sku.category

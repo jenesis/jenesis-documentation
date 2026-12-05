@@ -1,0 +1,4 @@
+maven	1795906766.859	36.236	1	2745	-o -q -pl transport -am test -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795906816.568	17.510	1	2786	-o -q -pl transport -am test -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795906838.812	1.601	1	4394	-o -pl transport -amd test
+maven	1795906848.800	240.075	0	469699	-o -pl transport -am -amd test

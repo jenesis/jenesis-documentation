@@ -1,0 +1,117 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/catalog/src/main/java/ledger/catalog/DiscountTable.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-jenesis-sonnet-1/project/catalog/src/main/java/ledger/catalog/DiscountTable.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/catalog/src/main/java/ledger/catalog/DiscountTable.java	2026-12-01 13:39:42.670356122 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-jenesis-sonnet-1/project/catalog/src/main/java/ledger/catalog/DiscountTable.java	2026-12-01 13:59:52.769003455 +0000
+@@ -31,10 +31,8 @@
+     public int percentFor(int quantity) {
+         int percent = 0;
+         for (Tier tier : tiers) {
+-            for (int step = 0; step < tiers.size(); step++) {
+-                if (tiers.get(step) == tier && quantity >= tier.threshold()) {
+-                    percent = tier.percent();
+-                }
++            if (quantity >= tier.threshold()) {
++                percent = tier.percent();
+             }
+         }
+         return percent;
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/catalog/src/main/java/ledger/catalog/Sku.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-jenesis-sonnet-1/project/catalog/src/main/java/ledger/catalog/Sku.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 13:52:01.566414994 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-jenesis-sonnet-1/project/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 14:01:19.045186417 +0000
+@@ -6,7 +6,7 @@
+  * A stock keeping unit: what a line of an order sells, in the region it is sold in. Two SKUs are the same when they
+  * name the same article of the same category in the same region.
+  */
+-public final class Sku {
++public final class Sku implements Comparable<Sku> {
+ 
+     private final Category category;
+     private final Region region;
+@@ -17,7 +17,14 @@
+         this.category = Objects.requireNonNull(category);
+         this.region = Objects.requireNonNull(region);
+         this.code = Objects.requireNonNull(code);
+-        this.hash = Objects.hash(category, region, code);
++        int h = category.ordinal() * 31 + region.ordinal();
++        for (int index = 0; index < code.length(); index++) {
++            h = (h ^ code.charAt(index)) * 0x01000193;
++        }
++        h ^= h >>> 15;
++        h *= 0x2c1b3c6d;
++        h ^= h >>> 12;
++        this.hash = h;
+     }
+ 
+     public Category category() {
+@@ -37,6 +44,15 @@
+     }
+ 
+     @Override
++    public int compareTo(Sku other) {
++        int result = category.compareTo(other.category);
++        if (result == 0) {
++            result = region.compareTo(other.region);
++        }
++        return result != 0 ? result : code.compareTo(other.code);
++    }
++
++    @Override
+     public boolean equals(Object other) {
+         return other instanceof Sku sku
+                 && category == sku.category
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/ingest/src/main/java/ledger/ingest/Fields.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-jenesis-sonnet-1/project/ingest/src/main/java/ledger/ingest/Fields.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/ingest/src/main/java/ledger/ingest/Fields.java	2026-12-01 13:40:00.808821389 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-jenesis-sonnet-1/project/ingest/src/main/java/ledger/ingest/Fields.java	2026-12-01 14:00:24.921427093 +0000
+@@ -9,6 +9,8 @@
+  */
+ final class Fields {
+ 
++    private static final java.util.regex.Pattern BLANKS = java.util.regex.Pattern.compile("[\\s\\u00A0]+");
++
+     private Fields() {
+     }
+ 
+@@ -26,6 +28,30 @@
+     }
+ 
+     static String clean(String field) {
+-        return field.replaceAll("[\\s\\u00A0]+", " ").strip();
++        int length = field.length();
++        boolean plain = length == 0
++                || !(Character.isWhitespace(field.charAt(0)) || Character.isWhitespace(field.charAt(length - 1)));
++        for (int index = 0; plain && index < length; index++) {
++            char c = field.charAt(index);
++            plain = !(c == ' ' || c == '\t' || c == '\n' || c == '\u000B' || c == '\f' || c == '\r' || c == '\u00A0');
++        }
++        if (plain) {
++            return field;
++        }
++        StringBuilder out = new StringBuilder(length);
++        boolean blank = false;
++        for (int index = 0; index < length; index++) {
++            char c = field.charAt(index);
++            if (c == ' ' || c == '\t' || c == '\n' || c == '\u000B' || c == '\f' || c == '\r' || c == '\u00A0') {
++                if (!blank) {
++                    out.append(' ');
++                }
++                blank = true;
++            } else {
++                out.append(c);
++                blank = false;
++            }
++        }
++        return out.toString().strip();
+     }
+ }
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/ingest/src/main/java/ledger/ingest/Holidays.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-jenesis-sonnet-1/project/ingest/src/main/java/ledger/ingest/Holidays.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/ingest/src/main/java/ledger/ingest/Holidays.java	2026-12-01 13:40:00.810372150 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-jenesis-sonnet-1/project/ingest/src/main/java/ledger/ingest/Holidays.java	2026-12-01 14:00:24.921915362 +0000
+@@ -33,7 +33,8 @@
+                 return true;
+             }
+         }
+-        return day.equals(easterSunday(day.getYear()).plusDays(1)) || day.equals(easterSunday(day.getYear()).minusDays(2));
++        LocalDate easter = easterSunday(day.getYear());
++        return day.equals(easter.plusDays(1)) || day.equals(easter.minusDays(2));
+     }
+ 
+     static LocalDate easterSunday(int year) {
