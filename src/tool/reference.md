@@ -431,8 +431,8 @@ sources](/tool/generating-sources/)*, *[Supply-chain features](/tool/supply-chai
 | `jenesis.module.encoding` | `form` | How the exchange request is written: `form`, as RFC 8693 lays it out, or `json`, an object of the same members. Command line or `~/.jenesis/jenesis.properties` only. |
 | `jenesis.module.helper` | *(unset)* | A program, whitespace-separated with its arguments, that issues the credential: run at first use, once for a build, with the address of the module index as its last argument; the first line it prints is sent as `Authorization: Bearer <token>` and never printed, printing nothing sends no credential, and any exit code but `0` fails what asked. Command line or `~/.jenesis/jenesis.properties` only. |
 | `jenesis.repository.insecure` | `false` | Permit plaintext (`http://`) repositories, and over `https` accept a certificate that does not verify, such as a self-signed one. Command line or `~/.jenesis/jenesis.properties` only. |
-| `jenesis.repository.retries` | `2` | Retries for a transient fetch failure (`0` disables). |
-| `jenesis.repository.backoff` | `125` | Initial retry wait in milliseconds, doubling each attempt. |
+| `jenesis.repository.retries` | `4` | Retries for a transient fetch failure (`0` disables). |
+| `jenesis.repository.backoff` | `500` | Initial retry wait in milliseconds, doubling each attempt. |
 | `jenesis.repository.connect` | `10000` | Connect timeout for a repository fetch, in milliseconds. |
 | `jenesis.repository.read` | `30000` | Read timeout for a repository fetch, in milliseconds. |
 | `jenesis.repository.discovery` | `false` | Before the module and Maven repositories, read `https://<domain>/.well-known/java-repository.properties` of the domain a module or Maven group is named after - see *[Discovery](/tool/discovery/)*. |
