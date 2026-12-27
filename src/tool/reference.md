@@ -382,6 +382,7 @@ sources](/tool/generating-sources/)*, *[Supply-chain features](/tool/supply-chai
 | `jenesis.pin.groups` | `main` | Comma-separated groups whose pins `jenesis.pin.file` writes to the file, or `*` for every group. A module importing the file into one of them loses that group's pin lines from its declaration. |
 | `jenesis.pin.checksum` | `true` | Whether `pin` writes SHA checksums alongside versions. |
 | `jenesis.pin.retain` | `groups` | Which lines a refresh keeps although it did not write them: `groups` those of a group the run resolved nothing in, `all` every one (a project built in more than one layout), `none` none. |
+| `jenesis.pin.update` | *(unset)* | Comma-separated dependencies the `pin` selector updates with everything each brings in, every other pin held. Each is named as its pin is, `<module>`, `<groupId>/<artifactId>` or `<group>/<repository>/<coordinate>`, with `@<version>` for that version. A `pom.xml` states its versions itself, so change one there and name it without a version. On the command line only. |
 | `jenesis.pin.provided` | *(unset)* | Comma-separated pin files, relative to the folder the command runs in on the command line and to the project root in a file, whose entries the file `jenesis.pin.file` names leaves out where the version and the checksum are the same. |
 | `jenesis.pin.concurrency` | *(processor count)* | How many modules' pins `pin` rewrites at once; `0` is unbounded. |
 | `jenesis.platform.<token>` | *(detected)* | Add (`=true`) or remove (`=false`) a platform token used to select guarded pins. |

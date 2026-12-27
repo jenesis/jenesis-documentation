@@ -277,18 +277,50 @@ lack - see *[Dependencies](/tool/dependencies/#how-fresh-the-metadata-is)*.
 
 {% demos 30 %}
 
+## Updating a dependency
+
+Pins freeze the closure, so a pinned project never picks up a newer version on its own. To move a dependency,
+name it to the `pin` selector, several at once separated by commas:
+
+```bash
+java -Djenesis.pin.update=org.junit.jupiter@5.13.4,org.slf4j build/jenesis/Make.java pin
+```
+
+```
+[UPDATED]   org.junit.jupiter/junit-jupiter 5.11.3 -> 5.13.4
+[UPDATED]   org.junit.platform/junit-platform-engine 1.11.3 -> 1.13.4
+...
+```
+
+Each is written as its pin is - `<module>`, `<groupId>/<artifactId>` or `<group>/<repository>/<coordinate>` -
+and `@<version>` asks for that version. Without it, a dependency the project requires moves to its newest
+release. Everything a named dependency brings in is resolved again with it, a test runner the build adds
+follows its framework, and every other pin holds, as does the pin of a dependency the project requires itself
+and you did not name.
+
+- **In a `pom.xml`**, the version belongs to the POM: change the `<version>`, or that of the imported BOM, and
+  name the dependency without one.
+- **A version pinned by hand** for something a dependency brings in can fall back to what the new release asks
+  for. The run prints it as `[LOWERED]`; name it as well, with its version, to keep it.
+- **A name nothing resolves** fails the run before any pin is written.
+- **A tool a plugin resolves**, in a group such as `checkstyle:tool`, is updated by deleting the pins of its
+  group and running `pin`.
+
+The setting is read from the command line alone, so no file of the project can hold it, and it works in a
+project that sets strict pinning.
+
 ## Refreshing the pins
 
-Pins freeze the closure, so a pinned project never picks up a newer version on its own. To deliberately refresh
-them, run `pin` with the enforcement turned off:
+To resolve the whole project afresh rather than one dependency, change the versions of the dependencies you
+declare and run `pin` with the enforcement turned off:
 
 ```bash
 java -Djenesis.dependency.pin=ignore build/jenesis/Make.java pin
 ```
 
 `ignore` sets the recorded checksums aside and keeps a pinned version only for a dependency the project
-declares directly; every other version is resolved afresh. `pin` then rewrites each `pom.xml` (or
-`module-info.java`) with the resulting versions and freshly computed checksums.
+declares directly; every other version is resolved afresh, one you pinned by hand included. `pin` then
+rewrites each `pom.xml` (or `module-info.java`) with the resulting versions and freshly computed checksums.
 
 Resolving afresh does not by itself mean newer: versions are chosen by the
 *[resolution strategy](/tool/dependencies/#choosing-a-different-strategy)*, as in any build. To move the
@@ -300,8 +332,8 @@ java -Djenesis.dependency.pin=ignore -Djenesis.resolver.maven=stable build/jenes
 ```
 
 <div class="warning">
-  This step <em>establishes</em> trust rather than enforcing it. Because it bypasses checksum verification
-  while it resolves, it re-blesses whatever the repository currently serves; a swapped artifact would be
+  An update or a refresh <em>establishes</em> trust rather than enforcing it. Because it has no checksum to
+  verify a new version against, and a refresh sets the old ones aside, it re-blesses whatever the repository currently serves; a swapped artifact would be
   written in as an accepted pin just the same. Run it only on a <strong>trusted machine</strong> against a
   <strong>trusted repository</strong>, review the resulting diff, and commit it. Every subsequent build then
   enforces the new pins against the artifacts you just vetted.
