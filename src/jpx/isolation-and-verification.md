@@ -36,6 +36,9 @@ means the same as naming no image.
   the network.
 </div>
 
+With `--aot`, the program is trained inside its container and never on the host. Containers use a cache of their own,
+which the program can write while it is trained and only read afterwards.
+
 ## Verifying the installation
 
 `--hash=<prefix>` re-checks the installed jars against a digest you already trust, before every launch:
@@ -57,3 +60,17 @@ resolved and the digest of what was installed. It verifies before it prints - ag
 where you passed one, and against the installation's own digest where you did not - so a pinned command is
 one that runs. The check is available to a program as well, as one call between install and launch - see
 [Using jpx from Java](/jpx/programmatic/).
+
+### What the digest does not cover
+
+The digest covers the installed jars. It covers neither the classes that
+[`--compile`](/jpx/source-files/#keeping-the-compiled-program) keeps nor the cache of
+[`--aot`](/jpx/installation/#starting-faster). Both are made on your machine after the jars were verified, so a
+tampered download never reaches them. A file replaced later goes unnoticed, though, and both hold code that runs.
+The JVM checks that a cache fits the JDK and the jars, not that nobody changed it.
+
+<div class="warning">
+  This matters where <code>~/.jenesis</code> is stored and restored between runs, as a CI cache does. If you rely on
+  <code>--hash</code> there, leave out <code>--compile</code> and <code>--aot</code>, or keep
+  <code>~/.jenesis/jpx/program/</code> and <code>~/.jenesis/jpx/aot/</code> out of what is stored.
+</div>

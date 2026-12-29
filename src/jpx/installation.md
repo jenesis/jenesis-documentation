@@ -56,6 +56,32 @@ jpx does not need a local Maven repository. Where `~/.m2/repository` exists, dow
 are hard-linked into the installation folder; where it does not exist, they land in the installation folder
 directly. A machine that has never run a build, and has no `~/.m2` at all, installs a target just the same.
 
+## Starting faster
+
+`--aot` has the JVM keep an ahead-of-time (AOT) cache of the classes a program loads, and start from it:
+
+```bash
+jpx --aot org.junit.platform.console@6.1.3 --version
+```
+
+The first run trains the cache, which takes that run a moment longer. Every later run starts from it. It works for
+a module name, a Maven coordinate and a source file alike.
+
+- **The first run decides what the cache holds.** Let it do what the later runs will do. A run that only prints a
+  version teaches the JVM little about the rest of the program.
+- **One cache is kept per target and entry point**, under `~/.jenesis/jpx/aot/`. Another JDK or another `-J` option
+  trains it anew and replaces it. Delete the folder to train again yourself.
+- **A program stopped with Ctrl-C is trained as well.** The next run completes the cache from what was recorded.
+- **While one run trains, others start without the cache** rather than waiting for it.
+
+A cache of a small program takes some ten to twenty megabytes.
+
+<div class="warning">
+  <code>--hash</code> verifies the installed jars, not the cache. See
+  <a href="/jpx/isolation-and-verification/#what-the-digest-does-not-cover">what the digest does not cover</a>
+  before you use both, above all in CI.
+</div>
+
 ## An incomplete install never launches
 
 The descriptor is written **last**, on purpose. A download that crashes midway leaves no descriptor, so jpx

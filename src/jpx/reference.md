@@ -7,7 +7,7 @@ description: Every jpx flag, the exit codes, and the API surface in one table.
 The whole surface of jpx is one target and a handful of flags:
 
 ```
-jpx [--modular] [--java=<version>] [--docker[=<image>]] [--hash=<checksum>] [--pin] [-J<option>...] <target> [argument...]
+jpx [--modular] [--java=<version>] [--docker[=<image>]] [--hash=<checksum>] [--pin] [--compile] [--aot] [-J<option>...] <target> [argument...]
 ```
 
 Flags come **before** the target; everything after the target is passed to the launched program. The target
@@ -22,6 +22,8 @@ ends that way is named with its version.
 | `--docker[=<image>]` | Run the launched process in a container while resolution and installation stay on the host. Without an image, a minimal hardened image is built once and reused; a named image runs as is. An empty value is the same as naming no image. |
 | `--hash=<prefix>` | Verify the installed jars against a known digest before launching. At least 32 hex characters, with or without a leading `SHA-256/`. |
 | `--pin` | Print two commands instead of launching: the jpx command that repeats this run reproducibly - the resolved version spelled out, `--hash` always present at full length, `--pin` itself dropped - and the `java` command it expands to. The jars are verified before anything is printed, against `--hash` where one is given and against the installation's own digest otherwise. A source file that leaves an imported module unpinned is refused, with the pins to add. |
+| `--compile` | Keep the classes of a [source file](/jpx/source-files/#keeping-the-compiled-program) and start from them until its sources, its modules or the JDK change. Refused for a published target, which is compiled already. |
+| `--aot` | Start from an [ahead-of-time cache](/jpx/installation/#starting-faster) that the first run trains. Implies `--compile` for a source file. |
 | `-J<option>` | Pass the option to the JVM that runs the program, written as `java` takes it: `-J-Xmx512m`, `-J-Xlog:gc`. `--pin` keeps it in both commands it prints. |
 | `--help` | Print the usage screen and exit. |
 
@@ -64,6 +66,7 @@ Every flag has a counterpart in the API, which [Using jpx from Java](/jpx/progra
 | `jpx.install(target)` | Resolve and install `<name>[@<version>][/<main-class>]`, returning an `Installation`. |
 | `Jpx.Command.parse(target)` / `jpx.install(command)` | The same, with the target's three parts in hand. |
 | `new SourceInfoParser(platform).identify(file)` / `jpx.install(source)` | Read a source file for the modules it imports and pins, and install those. Launching the installation compiles and runs the file. |
+| `jpx.identify(parser, file)` / `jpx.compile(installation)` | The `--compile` counterparts: read a source file unless it is unchanged, and keep the classes of an installation's source file, returning an installation that starts from them. |
 | `jpx.latestInstalled(name)` | The newest install of a name already on disk, without resolving anything. |
 | `installation.folder()` / `.properties()` | The installation folder and its `jpx.properties` descriptor. |
 | `installation.verify(prefix)` | The `--hash` check; returns the installation, throws on a mismatch. |
@@ -72,6 +75,8 @@ Every flag has a counterpart in the API, which [Using jpx from Java](/jpx/progra
 | `installation.launch(mainClass, arguments, docker)` | The same inside a container; `docker` is a `DockerizedJava`, the API behind `--docker`. |
 | `installation.pinned(arguments)` / `.pinned(options, mainClass, arguments)` | The first line `--pin` prints: the jpx command that repeats the run, with the resolved version and the installation's digest filled in. |
 | `installation.command(arguments)` / `.command(mainClass, arguments)` | The second line: the same launch spelled out as a list, from the JVM to the last argument, with nothing started. |
+| `installation.caches(folder)` | The same installation, launched from an ahead-of-time cache kept below `folder`, as `--aot` does below `~/.jenesis/jpx/aot`. |
+| `installation.err(consumer)` | The same installation, handing what the compiler and a failed training report to `consumer`. |
 | `installation.home(home)` | The same installation launched with the JDK at `home` in place of the one running jpx; `--java` passes the home of the JDK it selected. |
 | `installation.command(mainClass, arguments, docker)` | The same for a containerised launch: the `docker run` command that would be issued. |
 | `installation.javaArguments(mainClass, arguments, file)` | Everything after `java`, spilling the long paths into `file` - `null` to keep them on the list. |

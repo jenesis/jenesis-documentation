@@ -120,19 +120,41 @@ and pins:
 ```
 
 Editing the code reuses that installation, and so does a second program with the same imports and pins. The
-program itself is compiled on every run.
+program itself is compiled on every run, unless you [keep its classes](#keeping-the-compiled-program).
 
 An unpinned module stays at the version that was resolved first. To move it, pin the version you want. Adding or
 removing an import also starts a new installation, for which unpinned modules resolve to their latest release
 again.
 
+## Keeping the compiled program
+
+With `--compile`, jpx keeps the program's classes and starts from them, which suits a script you run often:
+
+```bash
+jpx --compile Students.java Ada Alan
+```
+
+The program is compiled again once one of its source files changes, a source file is added beside them, it resolves
+to other modules, or it runs on another JDK. The classes of the earlier state are then replaced. They live under
+`~/.jenesis/jpx/program/`, never beside your source.
+
+`--aot` implies `--compile` and starts the program faster still, as
+*[Starting faster](/jpx/installation/#starting-faster)* describes.
+
+<div class="note">
+  A source file below a <code>module-info.java</code> belongs to a module and is refused with
+  <code>--compile</code>. Build such a module as a project instead.
+</div>
+
 ## Flags
 
 Every flag applies to a source file as it does to a module:
 
-- **`--hash`** verifies the installed jars, not the source file.
+- **`--hash`** verifies the installed jars, neither the source file nor the
+  [classes kept by `--compile`](/jpx/isolation-and-verification/#what-the-digest-does-not-cover).
 - **`--docker`** resolves on the host and compiles and runs the program in the container. Source files outside the
-  current working directory are mounted read-only.
+  current working directory are mounted read-only. With `--compile`, the compiling happens on the host as well,
+  which runs no code of the program.
 - **`--java`** compiles and runs the program on the selected JDK.
 - **`--pin`** prints the command that repeats the run. The versions have to come from the program itself, so jpx
   refuses while a module is unpinned and prints the lines to add:
