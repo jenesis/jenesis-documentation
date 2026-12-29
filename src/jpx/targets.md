@@ -10,6 +10,8 @@ The first argument that does not start with `--` names what to run. Its full for
 <name>[@<version>][/<main-class>]
 ```
 
+A target ending in `.java` is a source file instead, which has a [chapter of its own](/jpx/source-files/).
+
 Only the name is required. The three parts each answer one question: *what*, *which version*, and *which
 entry point*. Flags such as `--docker` go before the target; everything after the target is handed to the
 launched program untouched.

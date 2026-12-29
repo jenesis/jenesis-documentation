@@ -1,5 +1,5 @@
 ---
-order: 5
+order: 6
 title: Using jpx from Java
 description: The same resolve-install-launch sequence as an API - install a target, read its descriptor, verify it, and launch it from your own program.
 ---
@@ -83,6 +83,17 @@ int status = installation.launch(command.mainClass(), List.of("--version"));
 
 `Command` gives you `name()`, `version()`, and `mainClass()`. The name is always present; the other two are
 `null` where the target left them out. The string form of `install` is exactly `install(Command.parse(target))`.
+
+A [source file](/jpx/source-files/) is read first and then installed. `SourceInfoParser`, in
+`build.jenesis.module`, finds the modules the program imports and the versions it pins, and the installation
+launches the file:
+
+```java
+SourceInfo source = new SourceInfoParser(new Platform()).identify(Path.of("Students.java"));
+int status = jpx.install(source).launch(List.of("Ada", "Alan"));
+```
+
+The `Platform` selects among pins written for one platform only; `new Platform()` is the machine it runs on.
 
 <div class="note">
   Only the name and version decide what is installed. An entry point is a launch argument, so it is the
