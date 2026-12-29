@@ -77,8 +77,9 @@ a module name, a Maven coordinate and a source file alike.
 A cache of a small program takes some ten to twenty megabytes.
 
 <div class="warning">
-  <code>--hash</code> verifies the installed jars, not the cache. Leave <code>--aot</code> out where every launch
-  has to be verified against a digest you trust.
+  <code>--hash</code> verifies the installed jars, not the cache. See
+  <a href="/jpx/isolation-and-verification/#what-the-digest-does-not-cover">what the digest does not cover</a>
+  before you use both, above all in CI.
 </div>
 
 ## An incomplete install never launches

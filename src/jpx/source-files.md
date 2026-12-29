@@ -150,7 +150,8 @@ to other modules, or it runs on another JDK. The classes of the earlier state ar
 
 Every flag applies to a source file as it does to a module:
 
-- **`--hash`** verifies the installed jars, not the source file.
+- **`--hash`** verifies the installed jars, neither the source file nor the
+  [classes kept by `--compile`](/jpx/isolation-and-verification/#what-the-digest-does-not-cover).
 - **`--docker`** resolves on the host and compiles and runs the program in the container. Source files outside the
   current working directory are mounted read-only. With `--compile`, the compiling happens on the host as well,
   which runs no code of the program.
