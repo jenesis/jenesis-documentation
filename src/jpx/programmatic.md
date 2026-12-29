@@ -95,6 +95,16 @@ int status = jpx.install(source).launch(List.of("Ada", "Alan"));
 
 The `Platform` selects among pins written for one platform only; `new Platform()` is the machine it runs on.
 
+To keep what makes the next run start faster, read and compile the file through `Jpx`, as `--compile` does, and name
+a folder for the ahead-of-time cache, as `--aot` does. `caches` applies to an installation of any target:
+
+```java
+SourceInfo source = jpx.identify(new SourceInfoParser(new Platform()), Path.of("Students.java"));
+int status = jpx.compile(jpx.install(source))
+        .caches(Path.of("target", "aot"))
+        .launch(List.of("Ada", "Alan"));
+```
+
 <div class="note">
   Only the name and version decide what is installed. An entry point is a launch argument, so it is the
   <code>launch</code> call that has to receive it. A <code>/&lt;main-class&gt;</code> written into a target

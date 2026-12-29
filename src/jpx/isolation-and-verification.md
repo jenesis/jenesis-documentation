@@ -36,6 +36,9 @@ means the same as naming no image.
   the network.
 </div>
 
+With `--aot`, the program is trained inside its container and never on the host. Containers use a cache of their own,
+which the program can write while it is trained and only read afterwards.
+
 ## Verifying the installation
 
 `--hash=<prefix>` re-checks the installed jars against a digest you already trust, before every launch:
