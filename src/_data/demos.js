@@ -165,7 +165,7 @@ export default {
         { slug: "demo-79-module-convention", name: "Your own module repository", blurb: "Modules published to a plain Maven repository and resolved back by module name, with no registry to keep in sync." },
         { slug: "demo-80-discovery-module", name: "Module discovery", blurb: "A module resolved from what its domain's .well-known file says - the jar straight from a GitHub release, without a module repository or Maven." },
         { slug: "demo-81-discovery-maven", name: "Maven discovery", blurb: "A Maven dependency resolved from the location its group's domain names, beside the Maven remotes." },
-        { slug: "demo-82-jpx", name: "Running a released program", blurb: "jpx installs and launches a published tool - named as a module and as a coordinate, pinned and hash-verified." },
+        { slug: "demo-82-jpx", name: "Running a released program", blurb: "jpx installs and launches a published tool - named as a module and as a coordinate, pinned and hash-verified - and runs a source file over the modules it imports." },
         { slug: "demo-83-tools-api", name: "Running a build in-process", blurb: "A build, and the program it produced, run inside another program's JVM through java.util.spi.ToolProvider." },
         { slug: "demo-84-jbang", name: "A build as a JBang script", blurb: "A build program written as a JBang script, which names the engine it builds with, stages the module and runs it." },
       ],

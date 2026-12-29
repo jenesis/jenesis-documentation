@@ -13,7 +13,8 @@ jpx installs every resolved target once and reuses it across runs. Each target l
 The layout is how the target was resolved: `modular_to_maven` for a module name resolved through poms,
 `modular` for `--modular`, which resolves over module descriptors, and `maven` for a coordinate. Each keeps
 its own installations, so the same target asked for in two ways never hands one resolution's jars to the
-other.
+other. The modules a [source file](/jpx/source-files/) imports have no name of their own to install under, and
+live in `~/.jenesis/jpx/source/`, named by a hash.
 
 The folder holds the closure's jars in one flat directory beside a `jpx.properties` **descriptor**. The
 descriptor records the module path, the class path, the entry point, and a deterministic **SHA-256 digest

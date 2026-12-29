@@ -7,7 +7,7 @@ description: What jpx is and why it exists - run any published module or Maven a
 **jpx runs an already-published module or Maven artifact with one command.** Point it at a target and it
 resolves the dependency closure, installs it once under your home directory, and launches the main entry
 point. It is `npx` for Java: a way to run a released tool without cloning, building, or wiring up its paths
-by hand.
+by hand. It also [runs a source file](/jpx/source-files/) of your own over the libraries that file imports.
 
 ```bash
 jpx org.junit.platform.console --version
@@ -65,5 +65,6 @@ published module too.
    safe to reuse.
 4. **Isolation & verification** - running the launched program in a container and pinning it to a trusted
    digest.
-5. **Using jpx from Java** - the same resolve, install, and launch sequence as an API.
-6. **Reference** - every flag, the exit codes, and the API surface in one table.
+5. **Running a source file** - a single Java file, or a few, run over the modules they import.
+6. **Using jpx from Java** - the same resolve, install, and launch sequence as an API.
+7. **Reference** - every flag, the exit codes, and the API surface in one table.
