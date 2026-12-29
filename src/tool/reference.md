@@ -476,6 +476,7 @@ sources](/tool/generating-sources/)*, *[Supply-chain features](/tool/supply-chai
 | `jenesis.project.env` | *(none)* | `<name>[=<value>],…` environment forwarded into the container. Command line or `~/.jenesis/jenesis.properties` only. |
 | `jenesis.execute.docker` | `false` | Run the launched program in a container. Command line or `~/.jenesis/jenesis.properties` only. |
 | `jenesis.execute.image` / `readable` / `writable` / `env` | *(as above)* | The run-side equivalents. Command line or `~/.jenesis/jenesis.properties` only. |
+| `jenesis.jpx.cache` | *(derived)* | The file of the [cache that `jpx` itself starts from](/jpx/installation/#starting-faster) under `--aot`. The start script of an installed `jpx` sets it. Command line only. |
 
 ### Releasing
 

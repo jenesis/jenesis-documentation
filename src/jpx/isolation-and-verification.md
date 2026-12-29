@@ -67,7 +67,8 @@ The digest covers the installed jars. It covers neither the classes that
 [`--compile`](/jpx/source-files/#keeping-the-compiled-program) keeps nor the cache of
 [`--aot`](/jpx/installation/#starting-faster). Both are made on your machine after the jars were verified, so a
 tampered download never reaches them. A file replaced later goes unnoticed, though, and both hold code that runs.
-The JVM checks that a cache fits the JDK and the jars, not that nobody changed it.
+The JVM checks that a cache fits the JDK and the jars, not that nobody changed it. The cache that jpx keeps for
+itself lies in its own installation, not in `~/.jenesis`, as it holds the code that checks the digest.
 
 <div class="warning">
   This matters where <code>~/.jenesis</code> is stored and restored between runs, as a CI cache does. If you rely on

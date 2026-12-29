@@ -76,6 +76,11 @@ a module name, a Maven coordinate and a source file alike.
 
 A cache of a small program takes some ten to twenty megabytes.
 
+jpx is a Java program as well, so an installed `jpx` also keeps a cache for itself. The first run with `--aot`
+creates it after your program has ended, once for each JDK, which adds a few seconds to that one run. Later runs with
+`--aot` start from it, and runs without the option never use it. It lies in the `aot` folder of the jpx
+installation, beside the jar it is made of. Where you cannot write to that folder, jpx starts without it.
+
 <div class="warning">
   <code>--hash</code> verifies the installed jars, not the cache. See
   <a href="/jpx/isolation-and-verification/#what-the-digest-does-not-cover">what the digest does not cover</a>
