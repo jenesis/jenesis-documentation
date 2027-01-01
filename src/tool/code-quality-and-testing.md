@@ -194,7 +194,7 @@ Both use the tool of the JDK the build runs on. Running a build on a newer JDK, 
 removal before the code runs on it. Their reports are `reports/jdeps/jdeps.txt` and
 `reports/jdeprscan/jdeprscan.txt`, one finding per line.
 
-{% demos 37, 47, 51, 53 %}
+{% demos 38, 48, 52, 54 %}
 
 ## Analysis inside the compiler
 
@@ -448,7 +448,7 @@ starts every source with these two lines:
 A project that declares no licence, more than one, or one without a known SPDX identifier fails the build, naming
 what it found. An `alias/<licence name>=<id>` line in `spdx.properties` gives a licence its identifier.
 
-{% demos 37, 47, 51 %}
+{% demos 38, 48, 52 %}
 
 ## Where the reports land
 
@@ -555,7 +555,7 @@ on x64 and arm64 and for macOS, and elsewhere the build fails. Kept in a profile
 profiles only the builds run with `-Djenesis.make.profiles=profiling`, and `-Djenesis.asyncprofiler.observe=false`
 switches it off.
 
-{% demos 41 %}
+{% demos 42 %}
 
 ## Narrowing a test run
 
@@ -670,7 +670,7 @@ one runs the tests again and starts a new memory.
   result can be served to someone asking for more.
 </div>
 
-{% demos 3, 4, 38 %}
+{% demos 3, 4, 39 %}
 
 ## Running only the tests a change affects
 
@@ -719,7 +719,7 @@ on every save and a narrowed test pass keeps the feedback loop tight.
   every test.
 </div>
 
-{% demos 39 %}
+{% demos 40 %}
 
 ## Mutation testing
 
@@ -757,7 +757,7 @@ resolved, so it lines up with the test framework you use. The report lands under
 source of every mutated class in its HTML, and
 `-Djenesis.pitest.observe=false` suppresses the run while keeping the file in place.
 
-{% demos 42 %}
+{% demos 43 %}
 
 ## API compatibility
 
@@ -852,7 +852,7 @@ reported, and `-Djenesis.revapi.artifact=false` skips revapi. It resolves in the
 `revapi:tool`, with `revapi-java`, `revapi-basic-features` and `revapi-reporter-json` and what they depend on,
 beside the baseline.
 
-{% demos 45 %}
+{% demos 46 %}
 
 ## Seeing every failure at once
 

@@ -139,7 +139,7 @@ placed file builds the jars again. A path must exist and stay within the project
 target must be a relative path without `..` that no other pair names. A module that brings a resource of its own
 at the same path fails the build rather than losing one of the two.
 
-{% demos 33 %}
+{% demos 34 %}
 
 ## Licence compliance
 
@@ -202,7 +202,7 @@ licence check and the SBOM's licence identifiers. The project's own licences are
 its SBOM names them by SPDX id as well. It is distinct from `licensing.properties`, which is the
 enforcement policy, not the classification.
 
-{% demos 34 %}
+{% demos 35 %}
 
 ## Vulnerability scanning
 
@@ -241,7 +241,7 @@ say which dependency is affected, so the build reports no advisory for them and 
 `reports/compliance/advisories.txt`. Pass `-Djenesis.vulnerability.strict=true` to fail the build on such an
 answer instead.
 
-{% demos 35 %}
+{% demos 36 %}
 
 ## Hardening the whole build
 

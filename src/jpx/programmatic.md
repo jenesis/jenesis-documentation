@@ -112,7 +112,7 @@ int status = jpx.compile(jpx.install(source))
   above.
 </div>
 
-{% demos 82 %}
+{% demos 83 %}
 
 ## Reading what was installed
 

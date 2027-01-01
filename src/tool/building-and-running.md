@@ -278,7 +278,7 @@ holds the tests, scan it, and pass their own JVM options and system properties i
 `process-test.properties`. Where the two runs share a database or a port, `-Djenesis.test.concurrency=1` runs them
 one after the other, as described under *[The build pipeline](#the-build-pipeline)*.
 
-{% demos 40 %}
+{% demos 41 %}
 
 ### Tests that read their resources as files
 
@@ -299,7 +299,7 @@ A test may write files into its working directory or a temporary folder, but not
 that changes the classes or resources the build handed it fails the run and names the files it wrote,
 because the steps after the tests read those folders as they were built.
 
-{% demos 3, 4, 38 %}
+{% demos 3, 4, 39 %}
 
 ### Skipping the tests
 
@@ -432,7 +432,7 @@ with `maven.compiler.release` at `8`, the descriptor lives in `src/main/java/MET
 that declares none is given its module name by a `<!--jenesis.alias <module> <groupId>/<artifactId>-->`
 comment in the POM.
 
-{% demos 12, 46 %}
+{% demos 12, 47 %}
 
 ### Source and API-documentation jars
 
@@ -460,7 +460,7 @@ documents the generated classes, and the sources jar carries their source files 
 from, as Maven's does. The sources jar also holds the module's resources, those `jenesis.project.resources`
 places among them included, as Maven's and Gradle's sources jars do.
 
-{% demos 75 %}
+{% demos 78 %}
 
 ### One site for every module
 
@@ -549,7 +549,7 @@ version of the tool that writes them may well reproduce.
 `Make.java` and the `jenesis-make` tool take the setting; `Execute.java` builds once, as the program it runs
 afterwards is no part of the build. A project's own files name only a folder inside the project.
 
-{% demos 36 %}
+{% demos 37 %}
 
 ### Recording a module's ABI
 
@@ -785,7 +785,7 @@ such a module without a version takes that module's own version.
 The same tag, with a language plugin's tool group in front (`@jenesis.plugin kotlin:tool <coordinate>`), declares a
 compiler plugin for another language - covered in *Other JVM languages*.
 
-{% demos 14, 43, 44 %}
+{% demos 14, 44, 45 %}
 
 ## Running a module's main
 
@@ -856,7 +856,7 @@ java -Djenesis.execute.module=tools \
   current project is the job of <a href="/jpx/">jpx</a>.
 </div>
 
-{% demos 9, 10, 56 %}
+{% demos 9, 10, 57 %}
 
 ## Attaching a Java agent
 
@@ -928,7 +928,7 @@ module demo.agents.test {
   are ordinary dependencies otherwise: they resolve, pin, and appear in the bill of materials like any other.
 </div>
 
-{% demos 55 %}
+{% demos 56 %}
 
 ## Granting native access
 
@@ -1020,7 +1020,7 @@ build on it:
 java -Djenesis.dependency.native=warn build/jenesis/Make.java
 ```
 
-{% demos 56, 57 %}
+{% demos 57, 58 %}
 
 ## Watch mode
 

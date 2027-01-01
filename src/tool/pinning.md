@@ -235,7 +235,7 @@ works on a `pom.xml`'s `<!--jenesis.pin ... -->` block, where it selects a coord
   module unpinned.
 </div>
 
-{% demos 28, 29, 67 %}
+{% demos 28, 29, 68 %}
 
 ## Enforcing the pins
 
@@ -419,6 +419,8 @@ versions conflict.
 Only local files are named this way: a published BOM keeps its tag, as that line is where `pin` records its
 version and checksum. A `pom.xml` does not read the setting, as a parent POM serves the purpose there.
 
+{% demos 33 %}
+
 ### What `pin` does with a BOM
 
 By default it writes no `@jenesis.pin` line for a coordinate a BOM already supplies, removes one that has
@@ -433,6 +435,18 @@ declarations. `-Djenesis.pin.file` names the file:
 ```bash
 java -Djenesis.pin.file=build.jenesis/pin-project.properties build/jenesis/Make.java pin
 ```
+
+To keep one version of each library for the whole project, name the same file in `jenesis.properties` as the
+one every module imports:
+
+```properties
+jenesis.pin.file=build.jenesis/pin-project.properties
+jenesis.dependency.boms=pin-project.properties
+```
+
+The first `pin` creates the file. Every other build refuses a file that does not exist, as it would resolve
+whatever versions are the newest. Where two modules
+resolve a library at different versions, `pin` names both and writes neither the file nor a declaration.
 
 The run writes the union of every module's closure to that one file, in the keys `@jenesis.bom` reads: a
 module under its own name, a Maven artifact as `<groupId>/<artifactId>`, and anything carrying a type or a
