@@ -1,0 +1,2 @@
+maven	1795924876.784	29.057	0	428	-o -q install -DskipTests -pl guava,guava-testlib
+maven	1795925513.040	647.039	0	110991	-o test -pl guava,guava-testlib -amd

@@ -1,0 +1,2 @@
+maven	1795939384.355	23.384	0	0	-o -q -pl wicket-core-tests -am test -Dtest=ResourceLinkTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795939417.355	142.208	0	353428	-o test

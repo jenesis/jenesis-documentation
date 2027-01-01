@@ -1,0 +1,30 @@
+cargo	1796032019.290	0.054	0	36	--version
+cargo	1796032024.260	20.907	0	1882	build --release
+cargo	1796032742.594	26.256	0	2248	test --release
+cargo	1796032773.848	19.531	0	230	build --release
+cargo	1796033083.566	12.647	0	515	test --release probe -- --ignored --nocapture
+cargo	1796033116.176	11.223	0	630	test --release
+cargo	1796033127.431	1.096	0	347	test --release probe -- --ignored --nocapture
+cargo	1796033195.231	0.539	101	11363	test --release
+cargo	1796033195.806	0.536	101	11363	test --release probe -- --ignored --nocapture
+cargo	1796033202.261	11.784	0	630	test --release
+cargo	1796033214.078	0.943	0	347	test --release probe -- --ignored --nocapture
+cargo	1796033228.479	12.173	0	541	test --release probe -- --ignored --nocapture
+cargo	1796033274.467	13.479	0	630	test --release
+cargo	1796033287.983	1.048	0	305	test --release probe -- --ignored --nocapture
+cargo	1796033289.067	0.983	0	305	test --release probe -- --ignored --nocapture
+cargo	1796033290.082	0.978	0	305	test --release probe -- --ignored --nocapture
+cargo	1796033313.401	13.486	0	630	test --release
+cargo	1796033326.923	0.869	0	305	test --release probe -- --ignored --nocapture
+cargo	1796033327.821	0.976	0	304	test --release probe -- --ignored --nocapture
+cargo	1796033328.830	1.066	0	305	test --release probe -- --ignored --nocapture
+cargo	1796033335.709	14.040	0	477	test --release probe -- --ignored --nocapture
+cargo	1796033349.787	0.914	0	309	test --release probe -- --ignored --nocapture
+cargo	1796033350.731	0.880	0	309	test --release probe -- --ignored --nocapture
+cargo	1796033360.132	12.956	0	477	test --release probe -- --ignored --nocapture
+cargo	1796033373.117	0.718	0	309	test --release probe -- --ignored --nocapture
+cargo	1796033373.869	0.990	0	309	test --release probe -- --ignored --nocapture
+cargo	1796033389.829	17.743	0	230	build --release
+cargo	1796033428.893	0.112	0	62	build --release
+cargo	1796033630.387	11.430	0	628	test --release
+cargo	1796033647.646	17.931	0	230	build --release

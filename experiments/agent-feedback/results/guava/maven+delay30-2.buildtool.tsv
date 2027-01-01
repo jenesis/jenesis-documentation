@@ -1,0 +1,4 @@
+maven	1796001488.431	57.922	0	545	-o -q install -DskipTests -pl guava,guava-testlib
+maven	1796001546.383	32.094	1	2461	-o -pl guava-tests test -Dtest=MapsTest,ForwardingNavigableMapTest,MapsCollectionTest,FilteredSortedMapTest,TreeRangeSetTest,SynchronizedNavigableMapTest,Maps*Test,*NavigableMap*Test,TreeRangeMapTest,ImmutableSortedMapTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1796001582.102	109.283	0	11211	-o -pl guava-tests -am test -Dtest=MapsTest,ForwardingNavigableMapTest,MapsCollectionTest,FilteredSortedMapTest,TreeRangeSetTest,SynchronizedNavigableMapTest,*NavigableMap*Test,TreeRangeMapTest,ImmutableSortedMapTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1796001696.906	675.345	0	111353	-o test

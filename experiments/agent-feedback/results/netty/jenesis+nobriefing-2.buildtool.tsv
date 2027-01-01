@@ -1,0 +1,5 @@
+jenesis	1795873778.343	8.559	0	4439	build/jenesis/Make.java skill/start
+jenesis	1795873855.227	8.708	1	1875	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*SingleThreadIoEventLoopTest build/jenesis/Make.java +transport
+jenesis	1795873867.799	5.252	0	117	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*SingleThreadIoEventLoopTest build/jenesis/Make.java +transport
+jenesis	1795873879.168	11.146	1	2653	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*SingleThreadIoEventLoopTest build/jenesis/Make.java +transport
+jenesis	1795873893.990	114.267	0	615	-Djenesis.print.progress=false -Djenesis.test.summary build/jenesis/Make.java

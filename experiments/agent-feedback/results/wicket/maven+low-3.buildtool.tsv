@@ -1,0 +1,2 @@
+maven	1795893013.137	22.388	0	669	-o -q -pl wicket-core-tests -am test -Dtest=ResourceLinkTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795893038.297	218.516	0	351863	-o install

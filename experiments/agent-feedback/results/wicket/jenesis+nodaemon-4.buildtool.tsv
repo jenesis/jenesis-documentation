@@ -1,0 +1,2 @@
+jenesis	1795913401.153	21.043	0	127	-Djenesis.make.mode=compiled -Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*(ResourceListenerAuthorizationTest|ResourceLinkTest|ImageTest) build/jenesis/Make.java +wicket-core-tests
+jenesis	1795913426.142	163.040	0	2004	-Djenesis.make.mode=compiled -Djenesis.print.progress=false -Djenesis.test.summary build/jenesis/Make.java

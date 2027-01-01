@@ -1,0 +1,4 @@
+maven	1795939711.199	35.765	0	428	-q -o install -DskipTests -pl wicket-core,wicket-extensions -am
+maven	1795939746.993	16.174	0	669	-o -q test -pl wicket-core-tests -Dtest=ComponentResourceAuthorizationTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795939802.898	7.922	0	669	-o -q test -pl wicket-extensions -Dtest=AjaxDownloadBehaviorAuthorizationTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795939821.572	164.172	0	354290	-o install -fae

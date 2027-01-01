@@ -1,0 +1,5 @@
+jenesis	1795937668.014	7.079	0	4441	build/jenesis/Make.java skill/start
+jenesis	1795937766.610	20.221	0	127	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*(ResourceAuthorizationTest|ResourceLinkTest|ImageTest|ImageButton.*Test) build/jenesis/Make.java +wicket-core-tests
+jenesis	1795937811.457	6.832	1	2976	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*AjaxDownloadBehaviorAuthorizationTest build/jenesis/Make.java +wicket-extensions
+jenesis	1795937826.938	5.676	0	125	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*AjaxDownloadBehaviorAuthorizationTest build/jenesis/Make.java +wicket-extensions
+jenesis	1795937836.523	156.185	0	2004	-Djenesis.print.progress=false -Djenesis.test.summary build/jenesis/Make.java

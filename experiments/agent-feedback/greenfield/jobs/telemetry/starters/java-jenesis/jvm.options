@@ -1,0 +1,1 @@
+-XX:+UseSerialGC -Xmx160m

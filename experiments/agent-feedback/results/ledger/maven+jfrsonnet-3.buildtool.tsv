@@ -1,0 +1,3 @@
+maven	1796134560.795	4.460	0	428	-o -q install -DskipTests
+maven	1796134565.295	13.539	1	2157	-o -q test -Dtest=ReportPerformanceTest -DargLine=-XX:StartFlightRecording=filename=tests.jfr,settings=default
+maven	1796134711.175	13.108	0	498	-o -q install

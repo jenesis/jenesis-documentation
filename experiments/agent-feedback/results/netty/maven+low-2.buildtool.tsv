@@ -1,0 +1,7 @@
+maven	1795877469.454	1.638	1	2230	-q -o install -DskipTests -pl common,transport
+maven	1795877471.121	1.683	1	4394	-o test -pl transport -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795877476.751	33.901	1	158570	-o test -pl transport -am -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795877529.256	9.042	0	59277	-o test -pl transport -am -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795877542.724	16.231	1	84157	-o test -pl transport -am -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795877564.191	259.661	0	571378	-o install -pl transport -am -amd -fae
+maven	1795877833.821	94.520	0	206385	-o install -pl transport -amd -fae

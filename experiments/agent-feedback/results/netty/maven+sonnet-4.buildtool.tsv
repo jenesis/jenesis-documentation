@@ -1,0 +1,8 @@
+maven	1795910833.117	1.809	1	2548	-o -q test -pl transport -Dtest=SingleThreadIoEventLoopTest -Dcheckstyle.skip
+maven	1795910837.845	24.301	1	1871	-o -q test -pl transport -am -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false -Dcheckstyle.skip
+maven	1795910865.156	7.939	1	2717	-o -q test -pl transport -am -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false -Dcheckstyle.skip
+maven	1795910879.443	7.785	0	428	-o -q test -pl transport -am -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false -Dcheckstyle.skip
+maven	1795910889.948	40.469	1	2580	-o -q test -pl transport -am -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false -Dcheckstyle.skip
+maven	1795910933.764	247.157	0	469439	-o test -pl transport -amd -am -Dcheckstyle.skip -DfailIfNoTests=false -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795911192.168	1.583	1	4394	-o validate -pl transport -amd -Dcheckstyle.skip
+maven	1795911196.886	1.789	1	1195	-o help:evaluate -q -DforceStdout -Dexpression=project.modules -pl transport

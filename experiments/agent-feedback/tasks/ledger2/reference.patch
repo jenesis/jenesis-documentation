@@ -1,0 +1,57 @@
+diff -ruN a/catalog/src/main/java/ledger/catalog/Sku.java b/catalog/src/main/java/ledger/catalog/Sku.java
+--- a/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 13:52:01.566414994 +0000
++++ b/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 15:52:39.580673684 +0000
+@@ -6,7 +6,7 @@
+  * A stock keeping unit: what a line of an order sells, in the region it is sold in. Two SKUs are the same when they
+  * name the same article of the same category in the same region.
+  */
+-public final class Sku {
++public final class Sku implements Comparable<Sku> {
+ 
+     private final Category category;
+     private final Region region;
+@@ -37,6 +37,16 @@
+     }
+ 
+     @Override
++    public int compareTo(Sku other) {
++        int byCategory = category.compareTo(other.category);
++        if (byCategory != 0) {
++            return byCategory;
++        }
++        int byRegion = region.compareTo(other.region);
++        return byRegion != 0 ? byRegion : code.compareTo(other.code);
++    }
++
++    @Override
+     public boolean equals(Object other) {
+         return other instanceof Sku sku
+                 && category == sku.category
+diff -ruN a/pricing/src/main/java/ledger/pricing/PriceRules.java b/pricing/src/main/java/ledger/pricing/PriceRules.java
+--- a/pricing/src/main/java/ledger/pricing/PriceRules.java	2026-12-01 15:39:42.026246740 +0000
++++ b/pricing/src/main/java/ledger/pricing/PriceRules.java	2026-12-01 15:52:39.582325494 +0000
+@@ -59,12 +59,12 @@
+     }
+ 
+     public PriceRule resolve(Category category, Region region, LocalDate date, String[] channels) {
+-        return resolved.computeIfAbsent(new RuleKey(category, region, date, channels), this::scan);
++        return resolved.computeIfAbsent(new RuleKey(category, region, date, java.util.List.of(channels)), this::scan);
+     }
+ 
+     private PriceRule scan(RuleKey key) {
+         for (PriceRule rule : rules) {
+-            if (rule.matches(key.category(), key.region(), key.date(), key.channels())) {
++            if (rule.matches(key.category(), key.region(), key.date(), key.channels().toArray(String[]::new))) {
+                 return rule;
+             }
+         }
+diff -ruN a/pricing/src/main/java/ledger/pricing/RuleKey.java b/pricing/src/main/java/ledger/pricing/RuleKey.java
+--- a/pricing/src/main/java/ledger/pricing/RuleKey.java	2026-12-01 15:39:42.024348045 +0000
++++ b/pricing/src/main/java/ledger/pricing/RuleKey.java	2026-12-01 15:52:39.583971317 +0000
+@@ -8,5 +8,5 @@
+ /**
+  * What decides which price rule applies to a line.
+  */
+-record RuleKey(Category category, Region region, LocalDate date, String[] channels) {
++record RuleKey(Category category, Region region, LocalDate date, java.util.List<String> channels) {
+ }

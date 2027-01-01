@@ -1,0 +1,112 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/catalog/src/main/java/ledger/catalog/DiscountTable.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-sonnet-1/project/catalog/src/main/java/ledger/catalog/DiscountTable.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/catalog/src/main/java/ledger/catalog/DiscountTable.java	2026-12-01 13:39:42.670356122 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-sonnet-1/project/catalog/src/main/java/ledger/catalog/DiscountTable.java	2026-12-01 15:56:39.052633960 +0000
+@@ -31,10 +31,8 @@
+     public int percentFor(int quantity) {
+         int percent = 0;
+         for (Tier tier : tiers) {
+-            for (int step = 0; step < tiers.size(); step++) {
+-                if (tiers.get(step) == tier && quantity >= tier.threshold()) {
+-                    percent = tier.percent();
+-                }
++            if (quantity >= tier.threshold()) {
++                percent = tier.percent();
+             }
+         }
+         return percent;
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/catalog/src/main/java/ledger/catalog/Sku.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-sonnet-1/project/catalog/src/main/java/ledger/catalog/Sku.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 13:52:01.566414994 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-sonnet-1/project/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 15:57:55.999407469 +0000
+@@ -17,7 +17,12 @@
+         this.category = Objects.requireNonNull(category);
+         this.region = Objects.requireNonNull(region);
+         this.code = Objects.requireNonNull(code);
+-        this.hash = Objects.hash(category, region, code);
++        long h = category.ordinal() * 4L + region.ordinal() + 1;
++        for (int i = 0; i < code.length(); i++) {
++            h = (h ^ code.charAt(i)) * 0x100000001b3L;
++        }
++        h ^= h >>> 32;
++        this.hash = (int) (h ^ (h >>> 16));
+     }
+ 
+     public Category category() {
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/ingest/src/main/java/ledger/ingest/Fields.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-sonnet-1/project/ingest/src/main/java/ledger/ingest/Fields.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/ingest/src/main/java/ledger/ingest/Fields.java	2026-12-01 13:40:00.808821389 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-sonnet-1/project/ingest/src/main/java/ledger/ingest/Fields.java	2026-12-01 15:57:06.209897566 +0000
+@@ -26,6 +26,34 @@
+     }
+ 
+     static String clean(String field) {
+-        return field.replaceAll("[\\s\\u00A0]+", " ").strip();
++        boolean plain = true;
++        for (int i = 0; i < field.length(); i++) {
++            char c = field.charAt(i);
++            if (c <= ' ' || c >= 0x7f) {
++                plain = false;
++                break;
++            }
++        }
++        if (plain) {
++            return field;
++        }
++        StringBuilder sb = new StringBuilder(field.length());
++        boolean gap = false;
++        for (int i = 0; i < field.length(); i++) {
++            char c = field.charAt(i);
++            if (c == ' ' || (c >= 9 && c <= 13) || c == '\u00A0') {
++                gap = true;
++            } else {
++                if (gap) {
++                    sb.append(' ');
++                    gap = false;
++                }
++                sb.append(c);
++            }
++        }
++        if (gap) {
++            sb.append(' ');
++        }
++        return sb.toString().strip();
+     }
+ }
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/pricing/src/main/java/ledger/pricing/PriceRules.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-sonnet-1/project/pricing/src/main/java/ledger/pricing/PriceRules.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/pricing/src/main/java/ledger/pricing/PriceRules.java	2026-12-01 15:39:42.026246740 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-sonnet-1/project/pricing/src/main/java/ledger/pricing/PriceRules.java	2026-12-01 15:57:06.210442983 +0000
+@@ -59,12 +59,23 @@
+     }
+ 
+     public PriceRule resolve(Category category, Region region, LocalDate date, String[] channels) {
+-        return resolved.computeIfAbsent(new RuleKey(category, region, date, channels), this::scan);
++        return resolved.computeIfAbsent(new RuleKey(category, region, date, List.of(channels)), this::scan);
+     }
+ 
++    private final Map<List<Object>, List<PriceRule>> candidates = new HashMap<>();
++
+     private PriceRule scan(RuleKey key) {
+-        for (PriceRule rule : rules) {
+-            if (rule.matches(key.category(), key.region(), key.date(), key.channels())) {
++        List<PriceRule> pool = candidates.computeIfAbsent(java.util.Arrays.asList(key.category(), key.region()), k -> {
++            List<PriceRule> list = new ArrayList<>();
++            for (PriceRule r : rules) {
++                if ((r.category() == null || r.category() == key.category()) && (r.region() == null || r.region() == key.region())) {
++                    list.add(r);
++                }
++            }
++            return list;
++        });
++        for (PriceRule rule : pool) {
++            if (rule.matches(key.category(), key.region(), key.date(), key.channels().toArray(new String[0]))) {
+                 return rule;
+             }
+         }
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/pricing/src/main/java/ledger/pricing/RuleKey.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-sonnet-1/project/pricing/src/main/java/ledger/pricing/RuleKey.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/pricing/src/main/java/ledger/pricing/RuleKey.java	2026-12-01 15:39:42.024348045 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-maven-sonnet-1/project/pricing/src/main/java/ledger/pricing/RuleKey.java	2026-12-01 15:56:18.099271995 +0000
+@@ -8,5 +8,5 @@
+ /**
+  * What decides which price rule applies to a line.
+  */
+-record RuleKey(Category category, Region region, LocalDate date, String[] channels) {
++record RuleKey(Category category, Region region, LocalDate date, java.util.List<String> channels) {
+ }

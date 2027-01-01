@@ -1,0 +1,6 @@
+maven	1795921813.197	19.719	0	428	-q -o install -DskipTests
+maven	1795921840.022	665.489	1	2159812	-o install
+maven	1795922525.491	39.012	0	428	-o -q install -DskipTests
+maven	1795922564.533	38.717	0	4501	-o test -Dtest=FilteredNavigableMapTest,ForwardingNavigableMapTest,MapsCollectionTest,MapsTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795922607.981	3.889	0	8766	-o install
+maven	1795922626.875	683.308	0	127488	-o -Dmaven.build.cache.enabled=false install

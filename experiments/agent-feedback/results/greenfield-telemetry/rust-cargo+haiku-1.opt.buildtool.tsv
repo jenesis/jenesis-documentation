@@ -1,0 +1,13 @@
+cargo	1796026100.384	0.041	0	36	--version
+cargo	1796026140.395	18.833	0	1763	build --release
+cargo	1796026159.265	3.330	0	1590	test --release
+cargo	1796026362.231	12.781	101	2223	build --release
+cargo	1796026375.048	2.994	101	340	build --release
+cargo	1796026378.072	3.081	101	340	test --release
+cargo	1796026391.724	0.477	0	39	clean --release
+cargo	1796026392.235	30.328	0	1763	build --release
+cargo	1796026424.770	16.165	0	1591	test --release
+cargo	1796026452.887	0.262	0	39	clean --release
+cargo	1796026453.180	18.110	0	1830	build --release --target-dir /tmp/claude-0/-tmp-claude-0--home-user-463be81d-9333-59cd-8c49-e694a8cf7aba-scratchpad-exp-work-runs-greenfield-telemetry-rust-cargo-haiku-1-opt-project/c99e715f-25d9-4522-bc68-7863a1805f0f/scratchpad/origtarget
+cargo	1796026493.781	29.679	0	1763	build --release
+cargo	1796026791.065	0.090	0	62	build --release

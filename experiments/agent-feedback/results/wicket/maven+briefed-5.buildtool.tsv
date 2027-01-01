@@ -1,0 +1,5 @@
+maven	1795938991.091	20.862	0	669	-o -q -pl wicket-core-tests -am test -Dtest=ResourceListenerAuthorizationTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795939057.638	9.084	1	4365	-o -q -pl wicket-extensions -am test -Dtest=AjaxDownloadBehaviorAuthorizationTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795939081.279	7.315	0	669	-o -q -pl wicket-extensions -am test -Dtest=AjaxDownloadBehaviorAuthorizationTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795939096.590	2.180	1	5419	-o -pl wicket-core,wicket-extensions -amd test
+maven	1795939107.678	159.930	0	270361	-o -pl wicket-core,wicket-extensions -am -amd test

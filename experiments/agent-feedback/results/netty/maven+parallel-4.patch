@@ -1,0 +1,129 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/netty/transport/src/main/java/io/netty/channel/SingleThreadIoEventLoop.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/netty-maven-parallel-4/project/transport/src/main/java/io/netty/channel/SingleThreadIoEventLoop.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/netty/transport/src/main/java/io/netty/channel/SingleThreadIoEventLoop.java	2026-11-27 10:01:17.213499501 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/netty-maven-parallel-4/project/transport/src/main/java/io/netty/channel/SingleThreadIoEventLoop.java	2026-11-28 23:53:07.270474379 +0000
+@@ -51,7 +51,11 @@
+         @Override
+         public boolean canBlock() {
+             assert inEventLoop();
+-            return !hasTasks() && !hasScheduledTasks();
++            // We must not block if a suspension was requested and can be completed now. trySuspend() calls
++            // wakeup() after it changed the state, but some IoHandler implementations (like epoll) only react to a
++            // wakeup while actually blocked. If the request arrived while we were about to block, the wakeup would
++            // otherwise be lost and the thread would stay blocked although the loop reports itself as suspended.
++            return !hasTasks() && !hasScheduledTasks() && !canSuspend();
+         }
+ 
+         @Override
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/netty/transport/src/test/java/io/netty/channel/SingleThreadIoEventLoopTest.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/netty-maven-parallel-4/project/transport/src/test/java/io/netty/channel/SingleThreadIoEventLoopTest.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/netty/transport/src/test/java/io/netty/channel/SingleThreadIoEventLoopTest.java	2026-11-27 10:01:17.213499501 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/netty-maven-parallel-4/project/transport/src/test/java/io/netty/channel/SingleThreadIoEventLoopTest.java	2026-11-28 23:52:47.286769692 +0000
+@@ -213,6 +213,109 @@
+         loop.shutdownGracefully();
+     }
+ 
++    @Test
++    void testSuspendRequestedRightBeforeBlockingFinishesThread() throws Exception {
++        TestThreadFactory threadFactory = new TestThreadFactory();
++        AtomicBoolean suspendResult = new AtomicBoolean();
++        AtomicBoolean triggered = new AtomicBoolean();
++        final SingleThreadIoEventLoop[] loopRef = new SingleThreadIoEventLoop[1];
++        SingleThreadIoEventLoop loop = new SingleThreadIoEventLoop(null, threadFactory,
++                new SuspendableIoHandlerFactory(() -> {
++                    if (triggered.compareAndSet(false, true)) {
++                        // Request the suspension from another thread while the loop is about to block.
++                        Thread t = new Thread(() -> suspendResult.set(loopRef[0].trySuspend()));
++                        t.start();
++                        try {
++                            t.join();
++                        } catch (InterruptedException e) {
++                            Thread.currentThread().interrupt();
++                        }
++                    }
++                }));
++        loopRef[0] = loop;
++        try {
++            CountDownLatch latch = new CountDownLatch(1);
++            loop.execute(latch::countDown);
++            assertTrue(latch.await(10, TimeUnit.SECONDS));
++            Thread loopThread = threadFactory.threads.take();
++
++            loopThread.join(TimeUnit.SECONDS.toMillis(10));
++            assertTrue(triggered.get());
++            assertTrue(suspendResult.get());
++            assertTrue(loop.isSuspended());
++            assertFalse(loopThread.isAlive(), "suspended event loop thread is still alive");
++        } finally {
++            loop.shutdownGracefully(0, 0, TimeUnit.SECONDS).sync();
++        }
++    }
++
++    private static final class SuspendableIoHandlerFactory implements IoHandlerFactory {
++        private final Runnable beforeBlock;
++
++        SuspendableIoHandlerFactory(Runnable beforeBlock) {
++            this.beforeBlock = beforeBlock;
++        }
++
++        @Override
++        public IoHandler newHandler(ThreadAwareExecutor ioExecutor) {
++            return new WakeupOnlyWhileBlockedIoHandler(beforeBlock);
++        }
++
++        @Override
++        public boolean isChangingThreadSupported() {
++            return true;
++        }
++    }
++
++    /**
++     * An {@link IoHandler} that, like the epoll one, only reacts to {@link #wakeup()} while it is actually blocked.
++     */
++    private static final class WakeupOnlyWhileBlockedIoHandler extends TestIoHandler {
++        private final Object lock = new Object();
++        private final Runnable beforeBlock;
++        private boolean blocking;
++        private boolean woken;
++
++        WakeupOnlyWhileBlockedIoHandler(Runnable beforeBlock) {
++            super(null);
++            this.beforeBlock = beforeBlock;
++        }
++
++        @Override
++        public void wakeup() {
++            synchronized (lock) {
++                if (blocking) {
++                    woken = true;
++                    lock.notifyAll();
++                }
++            }
++        }
++
++        @Override
++        public int run(IoHandlerContext context) {
++            if (!context.canBlock()) {
++                return 0;
++            }
++            beforeBlock.run();
++            synchronized (lock) {
++                blocking = true;
++                try {
++                    if (context.canBlock()) {
++                        while (!woken) {
++                            lock.wait();
++                        }
++                    }
++                } catch (InterruptedException e) {
++                    Thread.currentThread().interrupt();
++                } finally {
++                    blocking = false;
++                    woken = false;
++                }
++            }
++            return 0;
++        }
++    }
++
+     private static class TestIoHandler implements IoHandler {
+         private final Semaphore semaphore = new Semaphore(0);
+         private final ThreadAwareExecutor executor;

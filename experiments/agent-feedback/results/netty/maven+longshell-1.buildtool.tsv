@@ -1,0 +1,4 @@
+maven	1795869857.818	20.117	0	428	-o -q install -pl common,buffer,resolver -am -DskipTests
+maven	1795869877.976	9.920	0	57324	-o -pl transport test -Dtest=SingleThreadIoEventLoopTest
+maven	1795869892.812	19.966	1	59355	-o -pl transport test -Dtest=SingleThreadIoEventLoopTest
+maven	1795869920.478	99.217	0	256433	-o -pl transport -amd test

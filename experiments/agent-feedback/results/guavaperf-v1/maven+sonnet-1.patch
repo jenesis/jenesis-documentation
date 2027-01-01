@@ -1,0 +1,88 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/guavaperf/quotes/src/com/example/quotes/QuoteBook.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/guavaperf-maven-sonnet-1/project/quotes/src/com/example/quotes/QuoteBook.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/guavaperf/quotes/src/com/example/quotes/QuoteBook.java	2026-12-02 07:48:07.211015456 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/guavaperf-maven-sonnet-1/project/quotes/src/com/example/quotes/QuoteBook.java	2026-12-02 08:12:30.600110887 +0000
+@@ -1,13 +1,10 @@
+ package com.example.quotes;
+ 
+-import com.google.common.collect.HashMultiset;
+-import com.google.common.collect.LinkedHashMultimap;
+-import com.google.common.collect.Multiset;
+-import com.google.common.collect.SetMultimap;
+ import java.io.BufferedReader;
+ import java.io.IOException;
+ import java.io.UncheckedIOException;
+ import java.util.HashMap;
++import java.util.HashSet;
+ import java.util.Locale;
+ import java.util.Map;
+ import java.util.Set;
+@@ -19,9 +16,18 @@
+  */
+ public final class QuoteBook {
+ 
+-  private final SetMultimap<String, Double> levels = LinkedHashMultimap.create();
+-  private final Multiset<String> quotes = HashMultiset.create();
+-  private final Map<String, Long> volume = new HashMap<>();
++  /** Per-instrument statistics; a level is identified by its bits, scrambled bijectively to spread the hashes. */
++  private static final class Stats {
++    final Set<Long> seen = new HashSet<>();
++    long quotes;
++    long volume;
++    double first;
++    double last;
++    double high = Double.NEGATIVE_INFINITY;
++    double low = Double.POSITIVE_INFINITY;
++  }
++
++  private final Map<String, Stats> stats = new HashMap<>();
+   private int rejected;
+ 
+   public static QuoteBook of(BufferedReader export) {
+@@ -44,27 +50,31 @@
+   }
+ 
+   void add(Quote quote) {
+-    levels.put(quote.instrument(), quote.price());
+-    quotes.add(quote.instrument());
+-    volume.merge(quote.instrument(), (long) quote.size(), Long::sum);
++    Stats st = stats.computeIfAbsent(quote.instrument(), k -> new Stats());
++    st.quotes++;
++    st.volume += quote.size();
++    double price = quote.price();
++    if (st.seen.add(Double.doubleToLongBits(price) * 0x9E3779B97F4A7C15L)) {
++      if (st.seen.size() == 1) {
++        st.first = price;
++      }
++      st.last = price;
++      st.high = Math.max(st.high, price);
++      st.low = Math.min(st.low, price);
++    }
+   }
+ 
+   public String summary() {
+     StringBuilder out = new StringBuilder();
+-    out.append(String.format(Locale.ROOT, "quotes %d, rejected %d, instruments %d%n", quotes.size(), rejected, quotes.elementSet().size()));
+-    for (String instrument : new TreeSet<>(quotes.elementSet())) {
+-      Set<Double> prices = levels.get(instrument);
+-      double first = prices.iterator().next();
+-      double last = 0;
+-      double high = Double.NEGATIVE_INFINITY;
+-      double low = Double.POSITIVE_INFINITY;
+-      for (double price : prices) {
+-        last = price;
+-        high = Math.max(high, price);
+-        low = Math.min(low, price);
+-      }
++    long total = 0;
++    for (Stats st : stats.values()) {
++      total += st.quotes;
++    }
++    out.append(String.format(Locale.ROOT, "quotes %d, rejected %d, instruments %d%n", total, rejected, stats.size()));
++    for (String instrument : new TreeSet<>(stats.keySet())) {
++      Stats st = stats.get(instrument);
+       out.append(String.format(Locale.ROOT, "%-8s %7d quotes %5d levels first %9.6f last %9.6f range %9.6f-%9.6f volume %d%n",
+-          instrument, quotes.count(instrument), prices.size(), first, last, low, high, volume.get(instrument)));
++          instrument, st.quotes, st.seen.size(), st.first, st.last, st.low, st.high, st.volume));
+     }
+     return out.toString();
+   }

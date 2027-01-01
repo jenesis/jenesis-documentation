@@ -1,0 +1,30 @@
+cargo	1796052164.163	0.050	0	36	--version
+cargo	1796052172.721	20.893	0	1820	build --release
+cargo	1796052685.433	31.684	0	1562	build --release --offline
+cargo	1796052717.149	11.281	0	1222	test --release --offline
+cargo	1796052733.526	0.101	0	62	build --release --offline
+cargo	1796052733.666	0.072	101	826	build --release --offline
+cargo	1796052741.733	0.051	101	826	build --release --offline
+cargo	1796052741.819	0.442	0	1116	test --release --offline
+cargo	1796052747.124	0.058	101	826	build --release --offline --manifest-path /tmp/claude-0/-home-user-gridwork-runs-greenfield-navigation-rust-cargo-2-opt-project/96d745ab-872c-40ce-9c85-0ee82e23325b/scratchpad/old/Cargo.toml
+cargo	1796052751.946	0.063	101	826	build --release --offline
+cargo	1796052760.022	31.795	0	1562	build --release --offline
+cargo	1796052953.358	17.462	0	168	build --release
+cargo	1796053160.255	14.210	0	848	test --release --offline quote_phases -- --ignored --nocapture
+cargo	1796053257.386	14.291	0	1311	test --release --offline
+cargo	1796053274.262	1.128	0	743	test --release --offline quote_phases -- --ignored --nocapture
+cargo	1796053282.851	14.070	0	912	test --release --offline quote_phases -- --ignored --nocapture
+cargo	1796053306.751	13.565	0	911	test --release --offline quote_phases -- --ignored --nocapture
+cargo	1796053334.549	18.741	0	168	build --release --offline
+cargo	1796053469.146	0.717	101	5616	test --release --offline
+cargo	1796053469.904	0.745	101	5616	test --release --offline quote_phases -- --ignored --nocapture
+cargo	1796053476.735	14.200	0	1217	test --release --offline
+cargo	1796053490.974	1.497	0	711	test --release --offline quote_phases -- --ignored --nocapture
+cargo	1796053498.335	18.651	0	168	build --release --offline
+cargo	1796053561.487	14.275	0	531	test --release --offline quote_phases -- --ignored --nocapture
+cargo	1796053584.665	12.299	0	253	test --release --offline --no-run
+cargo	1796053618.939	13.147	0	1055	test --release --offline -- --include-ignored --nocapture
+cargo	1796053639.717	13.123	0	253	test --release --offline --no-run
+cargo	1796053675.153	17.934	0	168	build --release --offline
+cargo	1796053731.939	17.776	0	168	build --release --offline
+cargo	1796053868.715	17.888	0	168	build --release --offline

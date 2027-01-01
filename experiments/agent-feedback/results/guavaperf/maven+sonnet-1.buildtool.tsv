@@ -1,0 +1,2 @@
+maven	1796199284.480	21.614	0	428	-q -o install -pl guava -DskipTests
+maven	1796199911.924	638.281	0	113666	-o test -pl guava,guava-testlib,guava-tests,quotes

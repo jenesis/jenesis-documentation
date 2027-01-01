@@ -1,0 +1,4 @@
+maven	1795896701.162	29.262	0	428	-o -q -B install -DskipTests -pl guava,guava-testlib -am
+maven	1795897012.592	30.766	0	428	-o -q -B install -DskipTests -pl guava
+maven	1795897043.386	42.273	0	428	-o -q -B test -pl guava-tests -Dtest=MapsTest,MapsCollectionTest,ForwardingNavigableMapTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795897094.489	694.191	0	127714	-o -B install

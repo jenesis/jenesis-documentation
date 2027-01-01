@@ -1,0 +1,4 @@
+jenesis	1796021603.325	46.694	1	1832	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*SingleThreadIoEventLoopTest build/jenesis/Make.java +transport
+jenesis	1796021672.010	34.920	0	234	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*SingleThreadIoEventLoopTest build/jenesis/Make.java +transport
+jenesis	1796021710.119	45.320	1	1833	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*SingleThreadIoEventLoopTest build/jenesis/Make.java +transport
+jenesis	1796021757.664	133.377	0	730	-Djenesis.print.progress=false -Djenesis.test.summary build/jenesis/Make.java

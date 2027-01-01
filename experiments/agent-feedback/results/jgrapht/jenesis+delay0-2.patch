@@ -1,0 +1,207 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/jgrapht/jenesis.properties /home/user/work/runs/jgrapht-jenesis-delay0-2/project/jenesis.properties
+--- /home/user/work/base/jgrapht/jenesis.properties	1970-01-01 00:00:00.000000000 +0000
++++ /home/user/work/runs/jgrapht-jenesis-delay0-2/project/jenesis.properties	2026-11-29 18:16:41.273406716 +0000
+@@ -0,0 +1,3 @@
++# The tests surefire leaves out by the poms: those tagged slow or optional, and the performance tests.
++jenesis.test.tag=-slow+-optional
++jenesis.test.exclude=org[.]jgrapht[.]perf[.].*
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/jgrapht/jgrapht-core/src/main/java/org/jgrapht/alg/cycle/HowardMinimumMeanCycle.java /home/user/work/runs/jgrapht-jenesis-delay0-2/project/jgrapht-core/src/main/java/org/jgrapht/alg/cycle/HowardMinimumMeanCycle.java
+--- /home/user/work/base/jgrapht/jgrapht-core/src/main/java/org/jgrapht/alg/cycle/HowardMinimumMeanCycle.java	2026-11-29 18:19:10.695216400 +0000
++++ /home/user/work/runs/jgrapht-jenesis-delay0-2/project/jgrapht-core/src/main/java/org/jgrapht/alg/cycle/HowardMinimumMeanCycle.java	2026-11-30 02:29:08.803058799 +0000
+@@ -94,6 +94,11 @@
+      * Vertex which is used to reconstruct the cycle found on current iteration.
+      */
+     private V currentCycleVertex;
++    /**
++     * Edges of the cycle found on current iteration, starting at {@code currentCycleVertex}. The
++     * edges are recorded when the cycle is found, as the policy graph changes afterwards.
++     */
++    private List<E> currentCycleEdges;
+ 
+     /**
+      * For each vertex contains an edge, which together for the policy graph on current iteration.
+@@ -187,6 +192,7 @@
+         double bestCycleWeight = 0.0;
+         int bestCycleLength = 1;
+         V bestCycleVertex = null;
++        List<E> bestCycleEdges = null;
+ 
+         // search for best cycle over strongly connected components separately
+         int numberOfIterations = 0;
+@@ -220,6 +226,7 @@
+                 bestCycleWeight = currentCycleWeight;
+                 bestCycleLength = currentCycleLength;
+                 bestCycleVertex = currentCycleVertex;
++                bestCycleEdges = currentCycleEdges;
+             }
+ 
+             // iterations limit reached
+@@ -229,7 +236,7 @@
+         }
+ 
+         if (isBestCycleFound) {
+-            return buildPath(bestCycleVertex, bestCycleLength, bestCycleWeight);
++            return buildPath(bestCycleVertex, bestCycleEdges, bestCycleWeight);
+         }
+         // no cycle found in the graph
+         return null;
+@@ -318,6 +325,7 @@
+                     currentCycleWeight = currentWeight;
+                     currentCycleLength = currentSize;
+                     currentCycleVertex = u;
++                    currentCycleEdges = recordCycle(component, u, currentSize);
+                 }
+             }
+             ++currentCycleLevel;
+@@ -387,31 +395,47 @@
+     }
+ 
+     /**
+-     * Constructs cycle with minimum mean using information in {@code policyGraph}.
++     * Records the edges of the cycle through {@code start} in the current {@code policyGraph}.
++     *
++     * @param component connected component
++     * @param start vertex on the cycle
++     * @param length length of the cycle
++     * @return the edges of the cycle, in order, starting at {@code start}
++     */
++    private List<E> recordCycle(Graph<V, E> component, V start, int length)
++    {
++        List<E> edges = new ArrayList<>(length);
++        V v = start;
++        do {
++            E e = policyGraph.get(v);
++            edges.add(e);
++            v = Graphs.getOppositeVertex(component, e, v);
++        } while (!v.equals(start));
++        return edges;
++    }
++
++    /**
++     * Constructs cycle with minimum mean from the edges recorded when it was found.
+      *
+      * @param bestCycleVertex cycle vertex
+-     * @param bestCycleLength cycle length
++     * @param bestCycleEdges cycle edges, starting at {@code bestCycleVertex}
+      * @param bestCycleWeight cycle weight
+      * @return constructed minimum mean cycle
+      */
+     private GraphPath<V, E> buildPath(
+-        V bestCycleVertex, int bestCycleLength, double bestCycleWeight)
++        V bestCycleVertex, List<E> bestCycleEdges, double bestCycleWeight)
+     {
+-        List<E> pathEdges = new ArrayList<>(bestCycleLength);
+-        List<V> pathVertices = new ArrayList<>(bestCycleLength + 1);
++        List<V> pathVertices = new ArrayList<>(bestCycleEdges.size() + 1);
+ 
+         V v = bestCycleVertex;
+-        pathVertices.add(bestCycleVertex);
+-        do {
+-            E e = policyGraph.get(v);
++        pathVertices.add(v);
++        for (E e : bestCycleEdges) {
+             v = Graphs.getOppositeVertex(graph, e, v);
+-
+-            pathEdges.add(e);
+             pathVertices.add(v);
+-
+-        } while (!v.equals(bestCycleVertex));
++        }
+ 
+         return new GraphWalk<>(
+-            graph, bestCycleVertex, bestCycleVertex, pathVertices, pathEdges, bestCycleWeight);
++            graph, bestCycleVertex, bestCycleVertex, pathVertices, bestCycleEdges,
++            bestCycleWeight);
+     }
+ }
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /home/user/work/base/jgrapht/jgrapht-core/src/test/java/org/jgrapht/alg/cycle/HowardMinimumMeanCycleTest.java /home/user/work/runs/jgrapht-jenesis-delay0-2/project/jgrapht-core/src/test/java/org/jgrapht/alg/cycle/HowardMinimumMeanCycleTest.java
+--- /home/user/work/base/jgrapht/jgrapht-core/src/test/java/org/jgrapht/alg/cycle/HowardMinimumMeanCycleTest.java	2026-11-29 18:19:10.695216400 +0000
++++ /home/user/work/runs/jgrapht-jenesis-delay0-2/project/jgrapht-core/src/test/java/org/jgrapht/alg/cycle/HowardMinimumMeanCycleTest.java	2026-11-30 02:29:28.729212169 +0000
+@@ -25,10 +25,12 @@
+ import org.jgrapht.graph.GraphWalk;
+ import org.junit.jupiter.api.Test;
+ 
++import java.time.Duration;
+ import java.util.ArrayList;
+ import java.util.List;
+ 
+ import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+ 
+ /**
+  * Test for {@link HowardMinimumMeanCycle}.
+@@ -62,6 +64,8 @@
+         { 10, 7, 17 }, { 11, 7, 1 }, { 7, 12, 19 }, { 14, 7, 12 }, { 8, 10, 15 }, { 10, 8, 19 },
+         { 8, 13, 6 }, { 9, 10, 2 }, { 12, 9, 17 }, { 13, 9, 8 }, { 10, 13, 3 }, { 11, 14, 2 },
+         { 12, 14, 5 }, { 14, 12, 13 }, { 14, 13, 5 } };
++    private int[][] graph8 = { { 0, 2, 2 }, { 1, 2, 1 }, { 2, 3, 2 }, { 3, 0, 1 }, { 3, 1, 2 } };
++    private int[][] graph9 = { { 0, 1, 4 }, { 1, 2, 2 }, { 2, 0, 5 }, { 2, 1, 5 } };
+     private int[][] graph7 = { { 0, 1, 5 }, { 2, 0, 8 }, { 0, 3, 8 }, { 4, 0, 10 }, { 0, 5, 7 },
+         { 5, 0, 8 }, { 6, 0, 2 }, { 8, 0, 7 }, { 11, 0, 3 }, { 0, 14, 1 }, { 2, 1, 12 },
+         { 1, 6, 16 }, { 1, 12, 11 }, { 12, 1, 18 }, { 1, 13, 10 }, { 2, 3, 9 }, { 2, 4, 9 },
+@@ -136,6 +140,25 @@
+         testOnGraph(graph7, expectedMean7, expectedCycle7);
+     }
+ 
++    @Test
++    public void testPolicyChangedAfterBestCycleFound()
++    {
++        testOnGraph(graph8, 5.0 / 3, new int[][] { { 0, 2 }, { 2, 3 }, { 3, 0 } });
++        testOnGraph(graph9, 3.5, new int[][] { { 1, 2 }, { 2, 1 } });
++    }
++
++    @Test
++    public void testIterationLimit()
++    {
++        testOnGraph(
++            graph9, 1, 11.0 / 3, new int[][] { { 0, 1 }, { 1, 2 }, { 2, 0 } });
++    }
++
++    private void testOnGraph(int[][] graphArray, double expectedMean, int[][] expectedCycleArray)
++    {
++        testOnGraph(graphArray, Integer.MAX_VALUE, expectedMean, expectedCycleArray);
++    }
++
+     /**
+      * Tests the algorithm on the graph instance {@code graphArray} using {@code expectedMean} and
+      * {@code expectedCycleArray} to check correctness.
+@@ -144,7 +167,9 @@
+      * @param expectedMean mean value
+      * @param expectedCycleArray minimum mean cycle
+      */
+-    private void testOnGraph(int[][] graphArray, double expectedMean, int[][] expectedCycleArray)
++    private void testOnGraph(
++        int[][] graphArray, int maximumIterations, double expectedMean,
++        int[][] expectedCycleArray)
+     {
+         Graph<Integer, DefaultEdge> graph = new DirectedWeightedPseudograph<>(DefaultEdge.class);
+         TestUtil.constructGraph(graph, graphArray);
+@@ -155,10 +180,26 @@
+             expectedPath = readPath(expectedCycleArray, graph);
+         }
+ 
+-        HowardMinimumMeanCycle<Integer, DefaultEdge> mmc = new HowardMinimumMeanCycle<>(graph);
+-        GraphPath<Integer, DefaultEdge> actualPath = mmc.getCycle();
++        HowardMinimumMeanCycle<Integer, DefaultEdge> mmc =
++            new HowardMinimumMeanCycle<>(graph, maximumIterations);
++        GraphPath<Integer, DefaultEdge> actualPath =
++            assertTimeoutPreemptively(Duration.ofSeconds(10), mmc::getCycle);
+         double actualMean = mmc.getCycleMean();
+ 
++        if (actualPath != null) {
++            // the returned cycle is a closed walk whose edge weights sum to its weight
++            assertEquals(actualPath.getStartVertex(), actualPath.getEndVertex());
++            double weight = 0.0;
++            Integer v = actualPath.getStartVertex();
++            for (DefaultEdge e : actualPath.getEdgeList()) {
++                assertEquals(v, graph.getEdgeSource(e));
++                v = graph.getEdgeTarget(e);
++                weight += graph.getEdgeWeight(e);
++            }
++            assertEquals(actualPath.getEndVertex(), v);
++            assertEquals(weight, actualPath.getWeight(), 1e-9);
++        }
++
+         assertEquals(expectedMean, actualMean, 1e-9);
+         assertEquals(expectedPath, actualPath);
+     }

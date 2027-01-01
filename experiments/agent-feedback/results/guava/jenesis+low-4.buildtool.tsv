@@ -1,0 +1,5 @@
+jenesis	1795919353.552	587.048	1	27026	-Djenesis.print.progress=false -Djenesis.test.summary build/jenesis/Make.java
+jenesis	1795919950.350	11.155	1	1700	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*TreeMapTest build/jenesis/Make.java +guava-tests
+jenesis	1795919965.017	555.942	0	219	-Djenesis.print.progress=false -Djenesis.test.summary build/jenesis/Make.java
+jenesis	1795920525.282	549.822	0	219	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.force=true build/jenesis/Make.java
+jenesis	1795921079.834	552.597	0	219	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.force=true build/jenesis/Make.java +guava-testlib +guava-tests

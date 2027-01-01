@@ -1,0 +1,8 @@
+jenesis	1796028779.618	9.350	0	0	-Djenesis.print.progress=false -Djenesis.test.skip=true build/jenesis/Make.java
+jenesis	1796029347.342	1.315	0	4104	build/jenesis/Make.java skill/pinning
+jenesis	1796029379.401	5.864	0	113	-Djenesis.print.progress=false -Djenesis.test.summary build/jenesis/Make.java
+jenesis	1796029407.186	1.896	0	0	-Djenesis.print.progress=false -Djenesis.test.skip=true build/jenesis/Make.java
+jenesis	1796029729.561	7.097	0	0	-Djenesis.print.progress=false -Djenesis.test.skip=true build/jenesis/Make.java
+jenesis	1796029736.692	1.401	0	0	-Djenesis.print.progress=false -Djenesis.test.skip=true build/jenesis/Make.java
+jenesis	1796029911.356	1.454	0	0	-Djenesis.print.progress=false -Djenesis.test.skip=true build/jenesis/Make.java
+jenesis	1796030358.970	1.815	0	0	-Djenesis.print.progress=false -Djenesis.test.skip=true build/jenesis/Make.java

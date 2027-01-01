@@ -1,0 +1,3 @@
+maven	1796199135.806	1.574	1	1148	-o -q test -Dtest=QuoteBookPerformanceTest
+maven	1796199150.629	13.043	0	428	-o -q test -pl quotes -am -Dtest=QuoteBook*Test -Dsurefire.failIfNoSpecifiedTests=false -DfailIfNoTests=false
+maven	1796199166.475	6.347	0	5962	-o test -pl quotes -am -Dtest=com.example.quotes.*Test -Dsurefire.failIfNoSpecifiedTests=false

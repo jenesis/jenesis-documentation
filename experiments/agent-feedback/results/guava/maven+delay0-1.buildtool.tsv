@@ -1,0 +1,1 @@
+maven	1795994141.931	686.180	0	1289	-o -q install -pl guava,guava-testlib,guava-tests

@@ -1,0 +1,4 @@
+jenesis	1795995499.843	48.080	1	1594	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*HowardMinimumMeanCycleTest build/jenesis/Make.java +jgrapht-core
+jenesis	1795995557.374	37.343	1	1594	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*HowardMinimumMeanCycleTest build/jenesis/Make.java +jgrapht-core
+jenesis	1795995606.155	37.439	0	239	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*HowardMinimumMeanCycleTest build/jenesis/Make.java +jgrapht-core
+jenesis	1795995647.794	193.366	0	736	-Djenesis.print.progress=false -Djenesis.test.summary build/jenesis/Make.java

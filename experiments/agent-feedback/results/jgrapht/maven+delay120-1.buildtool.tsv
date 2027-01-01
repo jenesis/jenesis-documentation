@@ -1,0 +1,2 @@
+maven	1795987781.845	135.719	0	662	-q -o test -pl jgrapht-core -Dtest=HowardMinimumMeanCycleTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795987924.512	297.411	0	81339	-o test

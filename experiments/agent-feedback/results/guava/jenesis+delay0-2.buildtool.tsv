@@ -1,0 +1,2 @@
+jenesis	1796013881.349	43.527	0	225	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*(MapsTest|MapsCollectionTest) build/jenesis/Make.java +guava-tests
+jenesis	1796013929.203	546.598	0	336	-Djenesis.print.progress=false -Djenesis.test.summary build/jenesis/Make.java

@@ -1,0 +1,12 @@
+maven	1795916053.600	2.090	1	1312	-q -o install -DskipTests -pl wicket-core,wicket-extensions
+maven	1795916055.719	2.020	1	1156	-o -q test -Dtest=ResourceLinkTest
+maven	1795916060.756	20.670	1	2732	-o -q test -pl wicket-core-tests -am -Dtest=ResourceLinkTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795916106.102	21.351	1	2732	-o -q test -pl wicket-core-tests -am -Dtest=ResourceLinkTest#unauthorizedImageResource -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795916142.422	21.144	1	2732	-o -q test -pl wicket-core-tests -am -Dtest=ResourceLinkTest#unauthorizedImageResource -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795916175.090	6.607	1	3531	-o -q test -pl wicket-core-tests -am -Dtest=ResourceLinkTest#unauthorizedImageResource -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795916187.304	6.892	1	12106	-o test -pl wicket-core-tests -am -Dtest=ResourceLinkTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795916202.040	21.437	1	37958	-o test -pl wicket-core-tests -am -Dtest=ResourceLinkTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795916235.118	19.401	1	44167	-o test -pl wicket-core-tests -am -Dtest=ResourceLinkTest#unauthorizedImageResource -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795916272.953	18.698	1	44251	-o test -pl wicket-core-tests -am -Dtest=ResourceLinkTest#unauthorizedImageResource -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795916310.103	18.352	0	31940	-o test -pl wicket-core-tests -am -Dtest=ResourceLinkTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795916341.507	185.384	0	315637	-o verify

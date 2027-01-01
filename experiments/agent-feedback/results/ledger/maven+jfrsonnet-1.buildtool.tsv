@@ -1,0 +1,4 @@
+maven	1796133709.457	16.417	1	2280	-o -q -pl report -am test -Dtest=ReportPerformanceTest -Dsurefire.failIfNoSpecifiedTests=false -DargLine=-XX:StartFlightRecording=filename=tests.jfr,settings=default
+maven	1796133737.847	10.181	0	498	-o -q test
+maven	1796133750.964	9.662	0	7984	-o test -DargLine=-XX:StartFlightRecording=filename=tests.jfr,settings=default
+maven	1796133768.413	8.433	0	7400	-o test

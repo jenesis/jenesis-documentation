@@ -1,0 +1,2 @@
+jenesis	1795979100.341	61.422	0	222	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*(MapsTest|ForwardingNavigableMapTest) build/jenesis/Make.java +guava-tests
+jenesis	1795979164.946	586.484	0	337	-Djenesis.print.progress=false -Djenesis.test.summary build/jenesis/Make.java

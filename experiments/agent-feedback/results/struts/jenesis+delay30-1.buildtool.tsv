@@ -1,0 +1,4 @@
+jenesis	1795978012.977	54.291	1	1522	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*HttpMethodInterceptorTest build/jenesis/Make.java +core
+jenesis	1795978078.025	40.160	1	1522	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*HttpMethodInterceptorTest build/jenesis/Make.java +core
+jenesis	1795978123.697	40.147	0	209	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*HttpMethodInterceptorTest build/jenesis/Make.java +core
+jenesis	1795978172.000	151.525	0	1558	-Djenesis.print.progress=false -Djenesis.test.summary build/jenesis/Make.java

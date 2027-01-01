@@ -1,0 +1,4 @@
+maven	1796201844.356	23.987	0	428	-o -q install -pl guava -DskipTests
+maven	1796201868.370	1.967	1	1999	-o test -pl quotes
+maven	1796201872.859	6.294	0	6681	-o test -pl quotes -am -Dtest=Quote*Test -Dsurefire.failIfNoSpecifiedTests=false
+maven	1796202486.150	661.016	0	113137	-o test

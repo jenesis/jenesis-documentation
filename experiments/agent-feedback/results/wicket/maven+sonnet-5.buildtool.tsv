@@ -1,0 +1,5 @@
+maven	1795940959.993	2.165	1	1312	-o -q install -DskipTests -pl wicket-core
+maven	1795940962.192	2.023	1	1156	-o -q test -pl wicket-core-tests -Dtest=ListenerResourceAuthorizationTest
+maven	1795940966.895	21.525	1	2510	-o -q test -pl wicket-core-tests -am -Dtest=ListenerResourceAuthorizationTest -Dsurefire.failIfNoSpecifiedTests=false -DfailIfNoTests=false
+maven	1795940991.941	153.921	0	185219	-o test -pl wicket-core,wicket-core-tests,wicket-extensions,wicket-auth-roles,wicket-extensions-tester -am -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795941148.413	165.375	0	271750	-o test

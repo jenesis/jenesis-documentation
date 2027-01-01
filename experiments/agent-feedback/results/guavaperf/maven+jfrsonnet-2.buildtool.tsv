@@ -1,0 +1,4 @@
+maven	1796205740.835	2.682	1	1477	-o -q -pl quotes test -Dtest=QuoteBookPerformanceTest
+maven	1796205746.366	21.387	1	4074	-o -q -pl quotes -am test -Dtest=QuoteBookPerformanceTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1796205780.929	13.760	0	428	-o -q -pl quotes -am test -Dtest=QuoteBookPerformanceTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1796206411.876	658.591	0	113105	-o test

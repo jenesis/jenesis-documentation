@@ -1,0 +1,5 @@
+maven	1796152254.702	17.090	1	2278	-o -q test
+maven	1796152280.422	1.662	1	1441	-o -q test -Dtest=ReportPerformanceTest -DargLine=-XX:+UnlockDiagnosticVMOptions
+maven	1796152282.116	3.714	0	428	-o -q install -DskipTests
+maven	1796152288.581	11.519	1	2155	-o -q test -Dtest=ReportPerformanceTest
+maven	1796152314.162	10.760	0	9442	-o test

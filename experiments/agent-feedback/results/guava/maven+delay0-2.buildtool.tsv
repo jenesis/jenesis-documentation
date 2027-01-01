@@ -1,0 +1,2 @@
+maven	1796012388.324	21.596	0	545	-o -q -B test-compile -pl guava,guava-testlib,guava-tests -am
+maven	1796013024.557	681.230	0	117918	-o -B verify -pl guava,guava-testlib,guava-tests

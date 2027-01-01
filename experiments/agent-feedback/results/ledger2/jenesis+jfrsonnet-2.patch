@@ -1,0 +1,61 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/build.jenesis/jfr.properties /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-jenesis-jfrsonnet-2/project/build.jenesis/jfr.properties
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/build.jenesis/jfr.properties	1970-01-01 00:00:00.000000000 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-jenesis-jfrsonnet-2/project/build.jenesis/jfr.properties	2026-12-01 15:39:23.527046292 +0000
+@@ -0,0 +1 @@
++settings=default
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/catalog/src/main/java/ledger/catalog/Sku.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-jenesis-jfrsonnet-2/project/catalog/src/main/java/ledger/catalog/Sku.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 13:52:01.566414994 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-jenesis-jfrsonnet-2/project/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 19:13:44.465885279 +0000
+@@ -6,7 +6,7 @@
+  * A stock keeping unit: what a line of an order sells, in the region it is sold in. Two SKUs are the same when they
+  * name the same article of the same category in the same region.
+  */
+-public final class Sku {
++public final class Sku implements Comparable<Sku> {
+ 
+     private final Category category;
+     private final Region region;
+@@ -37,6 +37,15 @@
+     }
+ 
+     @Override
++    public int compareTo(Sku other) {
++        int result = category.compareTo(other.category);
++        if (result == 0) {
++            result = region.compareTo(other.region);
++        }
++        return result != 0 ? result : code.compareTo(other.code);
++    }
++
++    @Override
+     public boolean equals(Object other) {
+         return other instanceof Sku sku
+                 && category == sku.category
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/pricing/src/main/java/ledger/pricing/PriceRules.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-jenesis-jfrsonnet-2/project/pricing/src/main/java/ledger/pricing/PriceRules.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/pricing/src/main/java/ledger/pricing/PriceRules.java	2026-12-01 15:39:42.026246740 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-jenesis-jfrsonnet-2/project/pricing/src/main/java/ledger/pricing/PriceRules.java	2026-12-01 19:13:12.802265828 +0000
+@@ -59,12 +59,12 @@
+     }
+ 
+     public PriceRule resolve(Category category, Region region, LocalDate date, String[] channels) {
+-        return resolved.computeIfAbsent(new RuleKey(category, region, date, channels), this::scan);
++        return resolved.computeIfAbsent(new RuleKey(category, region, date, java.util.List.of(channels.clone())), this::scan);
+     }
+ 
+     private PriceRule scan(RuleKey key) {
+         for (PriceRule rule : rules) {
+-            if (rule.matches(key.category(), key.region(), key.date(), key.channels())) {
++            if (rule.matches(key.category(), key.region(), key.date(), key.channels().toArray(new String[0]))) {
+                 return rule;
+             }
+         }
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/pricing/src/main/java/ledger/pricing/RuleKey.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-jenesis-jfrsonnet-2/project/pricing/src/main/java/ledger/pricing/RuleKey.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger2/pricing/src/main/java/ledger/pricing/RuleKey.java	2026-12-01 15:39:42.024348045 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger2-jenesis-jfrsonnet-2/project/pricing/src/main/java/ledger/pricing/RuleKey.java	2026-12-01 19:13:12.800227837 +0000
+@@ -8,5 +8,5 @@
+ /**
+  * What decides which price rule applies to a line.
+  */
+-record RuleKey(Category category, Region region, LocalDate date, String[] channels) {
++record RuleKey(Category category, Region region, LocalDate date, java.util.List<String> channels) {
+ }

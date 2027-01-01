@@ -1,0 +1,15 @@
+cargo	1796115657.839	19.993	0	1757	build --release
+cargo	1796116183.389	5.670	0	510	build --release
+cargo	1796116192.605	0.587	101	5648	test --release
+cargo	1796116196.899	3.304	0	815	test --release
+cargo	1796116285.837	5.171	0	227	build --release
+cargo	1796116726.015	5.253	0	227	build --release
+cargo	1796116736.731	30.950	0	1499	build --release --offline
+cargo	1796116774.520	0.089	0	62	build --release
+cargo	1796116774.642	15.011	0	816	test --release
+cargo	1796116860.870	16.374	0	489	test --release sizes -- --nocapture
+cargo	1796116883.705	19.848	0	228	build --release
+cargo	1796116940.906	19.135	0	228	build --release
+cargo	1796116966.163	17.511	0	853	test --release
+cargo	1796117171.911	18.282	0	816	test --release
+cargo	1796117190.232	20.312	0	228	build --release

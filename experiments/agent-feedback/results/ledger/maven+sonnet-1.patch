@@ -1,0 +1,71 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/catalog/src/main/java/ledger/catalog/DiscountTable.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-maven-sonnet-1/project/catalog/src/main/java/ledger/catalog/DiscountTable.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/catalog/src/main/java/ledger/catalog/DiscountTable.java	2026-12-01 13:39:42.670356122 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-maven-sonnet-1/project/catalog/src/main/java/ledger/catalog/DiscountTable.java	2026-12-01 13:56:31.357858902 +0000
+@@ -31,10 +31,8 @@
+     public int percentFor(int quantity) {
+         int percent = 0;
+         for (Tier tier : tiers) {
+-            for (int step = 0; step < tiers.size(); step++) {
+-                if (tiers.get(step) == tier && quantity >= tier.threshold()) {
+-                    percent = tier.percent();
+-                }
++            if (quantity >= tier.threshold()) {
++                percent = tier.percent();
+             }
+         }
+         return percent;
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/catalog/src/main/java/ledger/catalog/Sku.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-maven-sonnet-1/project/catalog/src/main/java/ledger/catalog/Sku.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 13:52:01.566414994 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-maven-sonnet-1/project/catalog/src/main/java/ledger/catalog/Sku.java	2026-12-01 13:58:12.089339872 +0000
+@@ -17,7 +17,18 @@
+         this.category = Objects.requireNonNull(category);
+         this.region = Objects.requireNonNull(region);
+         this.code = Objects.requireNonNull(code);
+-        this.hash = Objects.hash(category, region, code);
++        this.hash = mix(category, region, code);
++    }
++
++    // Not String.hashCode: codes that collide there must still spread across the buckets.
++    private static int mix(Category category, Region region, String code) {
++        long h = category.ordinal() * 4L + region.ordinal() + 1;
++        for (int i = 0; i < code.length(); i++) {
++            h = (h ^ code.charAt(i)) * 0x100000001B3L;
++        }
++        h ^= h >>> 32;
++        h *= 0x9E3779B97F4A7C15L;
++        return (int) (h >>> 32);
+     }
+ 
+     public Category category() {
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/ingest/src/main/java/ledger/ingest/Fields.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-maven-sonnet-1/project/ingest/src/main/java/ledger/ingest/Fields.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/ledger/ingest/src/main/java/ledger/ingest/Fields.java	2026-12-01 13:40:00.808821389 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/ledger-maven-sonnet-1/project/ingest/src/main/java/ledger/ingest/Fields.java	2026-12-01 13:56:31.357728138 +0000
+@@ -26,6 +26,27 @@
+     }
+ 
+     static String clean(String field) {
+-        return field.replaceAll("[\\s\\u00A0]+", " ").strip();
++        StringBuilder out = null;
++        int n = field.length();
++        boolean lastBlank = false;
++        for (int i = 0; i < n; i++) {
++            char c = field.charAt(i);
++            boolean blank = c == ' ' || c == '\t' || c == '\n' || c == '\u000B' || c == '\f' || c == '\r' || c == '\u00A0';
++            if (blank) {
++                if (out == null && (c != ' ' || lastBlank)) {
++                    out = new StringBuilder(n).append(field, 0, i);
++                    if (lastBlank) {
++                        out.setLength(i);
++                    }
++                }
++                if (out != null && !lastBlank) {
++                    out.append(' ');
++                }
++            } else if (out != null) {
++                out.append(c);
++            }
++            lastBlank = blank;
++        }
++        return (out == null ? field : out.toString()).strip();
+     }
+ }

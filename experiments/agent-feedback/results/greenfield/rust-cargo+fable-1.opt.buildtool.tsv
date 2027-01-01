@@ -1,0 +1,18 @@
+cargo	1796037771.868	18.599	0	1888	build --release
+cargo	1796038285.816	35.380	0	2160	build --release
+cargo	1796038334.402	19.803	0	866	test --release
+cargo	1796038359.481	19.734	0	236	build --release
+cargo	1796038487.732	23.645	101	3301	test --release
+cargo	1796038516.181	21.853	101	3230	test --release
+cargo	1796038546.453	25.414	101	1759	test --release
+cargo	1796038574.692	24.399	0	1170	test --release
+cargo	1796038599.129	19.665	0	236	build --release
+cargo	1796038800.589	20.316	0	543	test --release -- --ignored --nocapture timing
+cargo	1796038826.793	20.121	0	544	test --release -- --ignored --nocapture timing
+cargo	1796038856.561	35.447	0	1985	test --release --no-run
+cargo	1796038928.640	26.223	0	1225	test --release
+cargo	1796038954.896	1.992	0	370	test --release -- --ignored --nocapture timing
+cargo	1796038959.564	1.241	0	370	test --release -- --ignored --nocapture timing
+cargo	1796038960.841	1.537	0	370	test --release -- --ignored --nocapture timing
+cargo	1796038962.408	1.273	0	370	test --release -- --ignored --nocapture timing
+cargo	1796038965.999	19.735	0	236	build --release

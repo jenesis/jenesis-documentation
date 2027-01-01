@@ -1,0 +1,8 @@
+maven	1795886920.694	1.642	1	2548	-o -q test -pl transport -Dtest=SingleThreadIoEventLoopTest -Dcheckstyle.skip
+maven	1795886924.608	24.716	1	1871	-o -q test -pl transport -am -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false -DfailIfNoTests=false
+maven	1795886951.872	7.788	1	2720	-o -q test -pl transport -am -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false -DfailIfNoTests=false
+maven	1795886969.023	8.285	0	428	-o -q test -pl transport -am -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false -DfailIfNoTests=false
+maven	1795886979.892	15.851	1	2730	-o -q test -pl transport -am -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false -DfailIfNoTests=false
+maven	1795886997.801	243.825	0	469513	-o test -pl transport -amd -am
+maven	1795887246.696	1.747	1	4394	-o test -pl transport -amd
+maven	1795887256.213	1.903	1	7668	-o validate -pl transport -amd -am

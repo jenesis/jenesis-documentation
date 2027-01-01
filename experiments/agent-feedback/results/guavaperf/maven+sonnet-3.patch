@@ -1,0 +1,12 @@
+diff -ruN -x target -x jenesis -x .jenesis -x AGENTS.md -x CLAUDE.md -x extensions.xml /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/guavaperf/guava/src/com/google/common/collect/Hashing.java /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/guavaperf-maven-sonnet-3/project/guava/src/com/google/common/collect/Hashing.java
+--- /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/base/guavaperf/guava/src/com/google/common/collect/Hashing.java	2026-12-02 07:48:06.987572816 +0000
++++ /tmp/claude-0/-home-user/463be81d-9333-59cd-8c49-e694a8cf7aba/scratchpad/exp/work/runs/guavaperf-maven-sonnet-3/project/guava/src/com/google/common/collect/Hashing.java	2026-12-02 10:25:11.502317595 +0000
+@@ -49,7 +49,7 @@
+    * hereby disclaims copyright to this source code.
+    */
+   static int smear(int hashCode) {
+-    return (int) (C2 * Integer.rotateLeft((int) (hashCode * C1), 32));
++    return (int) (C2 * Integer.rotateLeft((int) (hashCode * C1), 15));
+   }
+ 
+   static int smearedHash(@Nullable Object o) {

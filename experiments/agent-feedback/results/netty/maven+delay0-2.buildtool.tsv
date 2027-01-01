@@ -1,0 +1,4 @@
+maven	1796000707.532	25.642	0	545	-o -q -pl transport -am install -DskipTests -Dcheckstyle.skip
+maven	1796000733.203	4.435	0	5077	-o -pl transport test -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1796000742.135	14.593	1	48077	-o -pl transport test -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1796000761.426	98.480	0	247457	-o -pl transport -amd install -fae

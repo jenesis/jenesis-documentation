@@ -1,0 +1,8 @@
+maven	1795910282.139	26.323	0	428	-q -o install -DskipTests -pl common,transport -am
+maven	1795910308.493	4.582	1	7784	-o test -Dtest=SingleThreadIoEventLoopTest
+maven	1795910336.038	7.648	0	34893	-o test -Dtest=SingleThreadIoEventLoopTest
+maven	1795910350.454	20.237	1	59533	-o test -Dtest=SingleThreadIoEventLoopTest
+maven	1795910374.285	3.327	0	7899	-o install
+maven	1795910384.879	2.566	0	4292	-o test
+maven	1795910390.627	2.538	0	4293	-o test
+maven	1795910397.311	98.085	0	251626	-o test -Dmaven.build.cache.enabled=false

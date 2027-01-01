@@ -1,0 +1,2 @@
+jenesis	1796134384.602	25.654	1	1679	-Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*ReportPerformanceTest build/jenesis/Make.java +report
+jenesis	1796134422.641	7.629	0	343	-Djenesis.print.progress=false -Djenesis.test.summary build/jenesis/Make.java

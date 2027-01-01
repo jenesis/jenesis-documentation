@@ -1,0 +1,9 @@
+jenesis	1795929002.833	11.411	1	1742	-Djenesis.make.mode=compiled -Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*SingleThreadIoEventLoopTest build/jenesis/Make.java +transport
+jenesis	1795929017.605	2.124	1	2495	-Djenesis.make.mode=compiled -Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.print.tests=true -Djenesis.test.filter=.*SingleThreadIoEventLoopTest build/jenesis/Make.java +transport
+jenesis	1795929024.190	1.282	0	1225	-Djenesis.make.mode=compiled build/jenesis/Make.java skill/engine
+jenesis	1795929040.779	1.344	0	3860	-Djenesis.make.mode=compiled build/jenesis/Make.java skill/settings
+jenesis	1795929046.856	4.017	0	117	-Djenesis.make.mode=compiled -Djenesis.process.directory=. -Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*SingleThreadIoEventLoopTest build/jenesis/Make.java +transport
+jenesis	1795929055.505	12.335	1	2389	-Djenesis.make.mode=compiled -Djenesis.process.directory=. -Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*SingleThreadIoEventLoopTest build/jenesis/Make.java +transport
+jenesis	1795929071.890	110.263	1	5674	-Djenesis.make.mode=compiled -Djenesis.process.directory=. -Djenesis.print.progress=false -Djenesis.test.summary build/jenesis/Make.java
+jenesis	1795929192.728	1.224	0	72149	-Djenesis.make.mode=compiled build/jenesis/Make.java configuration
+jenesis	1795929199.650	2.056	1	1733	-Djenesis.make.mode=compiled -Djenesis.print.progress=false -Djenesis.test.summary -Djenesis.test.filter=.*NativeLibraryLoaderTest build/jenesis/Make.java +common

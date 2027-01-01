@@ -1,0 +1,10 @@
+maven	1795911924.784	1.634	1	2548	-q -o test -pl transport -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795911929.134	31.637	1	2741	-q -o test -pl transport -am -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795911977.265	7.522	0	428	-q -o test -pl transport -am -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false -Dcheckstyle.skip
+maven	1795911991.697	9.837	0	428	-q -o test -pl transport -am -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false -Dcheckstyle.skip
+maven	1795912006.057	9.946	0	82002	-o test -pl transport -am -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false -Dcheckstyle.skip
+maven	1795912022.926	15.387	1	84145	-o test -pl transport -am -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false -Dcheckstyle.skip
+maven	1795912038.347	10.138	0	82002	-o test -pl transport -am -Dtest=SingleThreadIoEventLoopTest -Dsurefire.failIfNoSpecifiedTests=false
+maven	1795912051.914	24.462	0	428	-o install -pl transport -amd -am -DskipTests -q
+maven	1795912076.406	93.204	0	203940	-o test -pl transport -amd -fae
+maven	1795912173.921	1.875	0	428	-o -q validate -pl transport -amd -Dexec.skip

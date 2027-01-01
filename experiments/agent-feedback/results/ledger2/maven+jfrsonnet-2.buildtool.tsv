@@ -1,0 +1,11 @@
+maven	1796152642.941	31.392	1	2284	-o -q test -Dtest=ReportPerformanceTest -DargLine=-XX:StartFlightRecording=filename=tests.jfr,settings=default -am -f ../pom.xml -pl report -DfailIfNoTests=false -Dsurefire.failIfNoSpecifiedTests=false
+maven	1796152681.438	16.563	1	2281	-o -q test
+maven	1796152700.471	11.651	1	2281	-o -q test -Dtest=ReportPerformanceTest -DargLine=-XX:StartFlightRecording=filename=tests.jfr,settings=default -f ../pom.xml -pl report -am -Dsurefire.failIfNoSpecifiedTests=false
+maven	1796152731.914	16.525	1	2281	-o -q test -f ../pom.xml
+maven	1796152753.951	12.784	1	2281	-o -q test -Dtest=ReportPerformanceTest -DargLine=-XX:StartFlightRecording=filename=tests.jfr,settings=default -f ../pom.xml -pl report -am -Dsurefire.failIfNoSpecifiedTests=false
+maven	1796152773.040	13.764	1	2317	-o -q test -Dtest=ReportPerformanceTest -f ../pom.xml -pl report -am -Dsurefire.failIfNoSpecifiedTests=false
+maven	1796152793.148	13.909	1	10727	-o test
+maven	1796152809.347	10.612	1	2281	-o -q test -Dtest=ReportPerformanceTest -DargLine=-XX:StartFlightRecording=filename=tests.jfr,settings=default -f ../pom.xml -pl report -am -Dsurefire.failIfNoSpecifiedTests=false
+maven	1796152831.551	14.419	1	11075	-o test
+maven	1796152848.655	10.600	1	2281	-o -q test -Dtest=ReportPerformanceTest -DargLine=-XX:StartFlightRecording=filename=tests.jfr,settings=default -f ../pom.xml -pl report -am -Dsurefire.failIfNoSpecifiedTests=false
+maven	1796152876.138	9.614	0	9460	-o test
