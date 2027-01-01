@@ -427,6 +427,39 @@ By default it writes no `@jenesis.pin` line for a coordinate a BOM already suppl
 become redundant, and pins the BOM reference itself by content. `-Djenesis.pin.bom=flatten` inverts the
 migration: the BOM declarations go and the closure is pinned in full.
 
+### One file for every module
+
+Most projects want one version of each library across all of their modules. Name the file that holds them in
+`jenesis.properties`:
+
+```properties
+jenesis.pin.bom=build.jenesis/pin-project.properties
+```
+
+`pin` then writes what every module resolves to that file, and adds the line that imports it to every
+`module-info.java`:
+
+```java
+@jenesis.bom pin-project.properties
+```
+
+The pins the file holds leave the declarations. The line is written ahead of a module's own `@jenesis.bom`
+lines, so what those name still wins, and the declarations build the same without the setting.
+
+The first `pin` creates the file, and every other build refuses to run without it, as it would resolve whatever
+versions are the newest. A module that does not have the line yet, such as one added later, reads the file as a
+default until the next `pin` writes it. The file must lie in the project's BOM location and be named
+`pin-<name>.properties`.
+
+Where two modules resolve a library at different versions, `pin` names both and writes neither the file nor a
+declaration. The first `pin` has no checksums to check against, so run it without
+`-Djenesis.dependency.pin=strict`.
+
+To let a [profile](/tool/building-and-running/) choose the file instead, leave it out of the declarations: name
+it in `jenesis.pin.file` and import it with
+[`jenesis.dependency.boms`](#importing-a-file-into-every-module). `jenesis.pin.bom` and `jenesis.pin.file` are
+not set together.
+
 ### Refreshing a bill of materials
 
 A project that keeps its pins in a local BOM can have `pin` write that file rather than the module
@@ -436,17 +469,8 @@ declarations. `-Djenesis.pin.file` names the file:
 java -Djenesis.pin.file=build.jenesis/pin-project.properties build/jenesis/Make.java pin
 ```
 
-To keep one version of each library for the whole project, name the same file in `jenesis.properties` as the
-one every module imports:
-
-```properties
-jenesis.pin.file=build.jenesis/pin-project.properties
-jenesis.dependency.boms=pin-project.properties
-```
-
-The first `pin` creates the file. Every other build refuses a file that does not exist, as it would resolve
-whatever versions are the newest. Where two modules
-resolve a library at different versions, `pin` names both and writes neither the file nor a declaration.
+Nothing imports that file by itself. To start one for a whole project, see
+[One file for every module](#one-file-for-every-module).
 
 The run writes the union of every module's closure to that one file, in the keys `@jenesis.bom` reads: a
 module under its own name, a Maven artifact as `<groupId>/<artifactId>`, and anything carrying a type or a
