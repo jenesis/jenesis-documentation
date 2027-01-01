@@ -53,6 +53,10 @@ module, name its step - `<path>` is the module's folder with `+` in place of `/`
 java build/jenesis/Make.java pin/module-api+client
 ```
 
+In a `module-info.java` that declares no `@jenesis.release`, `pin` adds that tag too, with the release of the
+JDK the build runs on. It changes none that is there, and adds none where `jenesis.project.release` names the
+release of every module. See [Choosing the Java version](/tool/building-and-running/#choosing-the-java-version).
+
 A pin in `module-info.java` reads:
 
 ```java
@@ -392,6 +396,28 @@ All three satisfy `-Djenesis.dependency.pin=strict`, a Maven BOM by way of the P
 writes for it and for what resolves through it. Precedence is local-first: an explicit `@jenesis.pin` always overrides a BOM entry,
 and when two BOMs manage the same coordinate the **last declared wins**, so broad curation is declared first
 and local refinement last.
+
+### Importing a file into every module
+
+A build of many modules names its local files once, in `jenesis.properties`, rather than in each
+declaration:
+
+```properties
+jenesis.dependency.boms=pin-project.properties
+```
+
+Every `module-info.java` then imports the file as if it began with the tag, so what a module declares itself
+wins: its own `@jenesis.bom` lines come later, and a `@jenesis.pin` overrides any BOM. Several files are
+separated by commas, and `launcher/pin-project.properties` imports one into the `launcher` group. A
+[profile](/tool/building-and-running/) may name another file, which tries other versions across the whole
+build without a change to any module.
+
+Such a file usually holds a library under its module name and under its Maven coordinate. A `@jenesis.pin`
+that moves the library therefore names both; naming one of them stops the build, which reports that the two
+versions conflict.
+
+Only local files are named this way: a published BOM keeps its tag, as that line is where `pin` records its
+version and checksum. A `pom.xml` does not read the setting, as a parent POM serves the purpose there.
 
 ### What `pin` does with a BOM
 

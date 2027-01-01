@@ -327,11 +327,22 @@ module demo.app {
 }
 ```
 
-A module that declares no release compiles for the JDK running the build. The build says so in a line, which
-the tag silences:
+A build of many modules names the release once, in `jenesis.properties`, for every module that does not
+declare its own:
+
+```properties
+jenesis.project.release=21
+```
+
+The tag wins where a module has one, and a profile may name another release for the whole build. Where
+neither names a release, [`pin`](/tool/pinning/) adds the tag to the `module-info.java`, with the release of
+the JDK the build runs on, so that a later JDK does not change what the module compiles for.
+
+A module for which neither names a release compiles for the JDK running the build. The build says so in a
+line, which either silences:
 
 ```text
-[RELEASE]   demo.app compiles for release 25, the JDK the build runs on, as sources/module-info.java declares no @jenesis.release - @jenesis.release sets it
+[RELEASE]   demo.app compiles for release 25, the JDK the build runs on, as sources/module-info.java declares no @jenesis.release - @jenesis.release sets it, which pin adds, or jenesis.project.release for every module
 ```
 
 A `pom.xml` project sets the same thing through the `maven.compiler.release` property in its

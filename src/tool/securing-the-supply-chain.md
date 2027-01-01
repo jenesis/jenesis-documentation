@@ -98,6 +98,9 @@ OpenPGP/FF6E2C001948C5F2F38B0CC385911F425EC61B51 = org.apiguardian/* org.junit.j
 OpenPGP/BE685132AFD2740D9095F9040CC0B712FEE75827 = org.assertj/*
 ```
 
+`jenesis.dependency.signatures=signature-vendor.properties` in `jenesis.properties` reads the list into every
+module, beside the signatures a module declares itself, so that no declaration repeats the tag.
+
 The fingerprint is the properties key rather than the coordinate, so one coordinate can sit under two keys
 through a rotation. The file is found in `-Djenesis.project.signatures`, which defaults to the configuration
 folders.
