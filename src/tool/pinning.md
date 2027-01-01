@@ -235,7 +235,7 @@ works on a `pom.xml`'s `<!--jenesis.pin ... -->` block, where it selects a coord
   module unpinned.
 </div>
 
-{% demos 28, 29, 67 %}
+{% demos 28, 29, 68 %}
 
 ## Enforcing the pins
 
@@ -418,6 +418,8 @@ versions conflict.
 
 Only local files are named this way: a published BOM keeps its tag, as that line is where `pin` records its
 version and checksum. A `pom.xml` does not read the setting, as a parent POM serves the purpose there.
+
+{% demos 33 %}
 
 ### What `pin` does with a BOM
 

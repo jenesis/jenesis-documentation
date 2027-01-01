@@ -206,7 +206,7 @@ or ProGuard rules, join the jar. KSP itself resolves in the group `ksp:tool`, ap
 `ksp:processor`, because a processor brings a Kotlin standard library of its own that KSP does not use. Its arguments
 go in `process-ksp.properties`.
 
-{% demos 49 %}
+{% demos 50 %}
 
 ## Turning one off
 

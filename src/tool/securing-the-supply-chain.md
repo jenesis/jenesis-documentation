@@ -406,7 +406,7 @@ the diff, commit it, and the pins carry that verdict to everyone who trusts your
 Getting there is the fiddly part, and `-Djenesis.print.signatures` under `declared` makes it tractable: it
 names every coordinate no declaration covers, which is exactly the list `strict` would refuse.
 
-{% demos 60 %}
+{% demos 61 %}
 
 ## Where each one stops
 
