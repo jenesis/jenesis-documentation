@@ -434,6 +434,18 @@ declarations. `-Djenesis.pin.file` names the file:
 java -Djenesis.pin.file=build.jenesis/pin-project.properties build/jenesis/Make.java pin
 ```
 
+To keep one version of each library for the whole project, name the same file in `jenesis.properties` as the
+one every module imports:
+
+```properties
+jenesis.pin.file=build.jenesis/pin-project.properties
+jenesis.dependency.boms=pin-project.properties
+```
+
+The first `pin` creates the file. Every other build refuses a file that does not exist, as it would resolve
+whatever versions are the newest. Where two modules
+resolve a library at different versions, `pin` names both and writes neither the file nor a declaration.
+
 The run writes the union of every module's closure to that one file, in the keys `@jenesis.bom` reads: a
 module under its own name, a Maven artifact as `<groupId>/<artifactId>`, and anything carrying a type or a
 classifier under its repository. First-party modules of the project are left out, for the same reason a pin
